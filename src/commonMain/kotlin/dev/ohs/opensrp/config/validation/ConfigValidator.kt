@@ -1,0 +1,291 @@
+/*
+ * Copyright 2026 Open Health Stack Foundation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.ohs.opensrp.config.validation
+
+import dev.ohs.opensrp.config.model.Action
+import dev.ohs.opensrp.config.model.ApplicationSpec
+import dev.ohs.opensrp.config.model.Badge
+import dev.ohs.opensrp.config.model.CardSpec
+import dev.ohs.opensrp.config.model.ConfigBundle
+import dev.ohs.opensrp.config.model.Destination
+import dev.ohs.opensrp.config.model.Leading
+import dev.ohs.opensrp.config.model.NavItem
+import dev.ohs.opensrp.config.model.NavigationSpec
+import dev.ohs.opensrp.config.model.ScreenSpec
+import dev.ohs.opensrp.config.model.SearchSpec
+import dev.ohs.opensrp.config.model.Section
+import dev.ohs.opensrp.config.model.Status
+
+class ConfigValidator(private val catalog: Catalog) {
+
+  fun validateScreen(screen: ScreenSpec, screenIds: Set<String>): List<ValidationIssue> {
+    val issues = mutableListOf<ValidationIssue>()
+    val path = "screen[${screen.id}]"
+
+    screen.list?.let { list ->
+      val state = screen.state
+      if (state == null) {
+        issues += ValidationIssue(path, "list screen has no 'state'")
+      } else {
+        if (state !in catalog.states) issues += ValidationIssue(path, "unknown state '$state'")
+        val stateFields = catalog.states[state].orEmpty()
+        checkComponent(list.layout, "$path.list.layout", issues)
+        checkComponent(list.card.component, "$path.list.card", issues)
+        checkCard(list.card, stateFields, screenIds, "$path.list.card", issues)
+        list.sortOptions.forEach {
+          checkParam(it.param, state, "$path.list.sortOption[${it.label}]", issues)
+        }
+        checkSearch(screen.search, state, "$path.search", issues)
+      }
+    }
+
+    screen.detail?.let { detail ->
+      val pivot = screen.pivot
+      if (pivot == null) {
+        issues += ValidationIssue(path, "detail screen has no 'pivot'")
+      } else {
+        if (pivot !in catalog.states)
+          issues += ValidationIssue(path, "unknown pivot state '$pivot'")
+        checkSearch(screen.search, pivot, "$path.search", issues)
+        val pivotFields = catalog.states[pivot].orEmpty()
+        detail.sections.forEach {
+          checkSection(it, pivotFields, screenIds, "$path.detail[${it.id}]", issues)
+        }
+      }
+    }
+    return issues
+  }
+
+  fun validate(bundle: ConfigBundle): List<ValidationIssue> {
+    val issues = mutableListOf<ValidationIssue>()
+
+    val seen = mutableSetOf<String>()
+    bundle.screens.forEach { screen ->
+      if (!seen.add(screen.id))
+        issues += ValidationIssue("bundle", "duplicate screen id '${screen.id}'")
+    }
+    val screenIds = seen.toSet()
+    val navIds = bundle.navigation.map { it.id }.toSet()
+
+    bundle.screens.forEach { issues += validateScreen(it, screenIds) }
+    bundle.navigation.forEach { issues += validateNavigation(it, screenIds) }
+    bundle.application?.let { issues += validateApplication(it, navIds, screenIds) }
+    return issues
+  }
+
+  fun validateNavigation(nav: NavigationSpec, screenIds: Set<String>): List<ValidationIssue> {
+    val issues = mutableListOf<ValidationIssue>()
+    val path = "navigation[${nav.id}]"
+    nav.primaryAction?.let {
+      checkAction(it.onClick, emptySet(), screenIds, "$path.primaryAction", issues)
+    }
+    nav.groups.forEach { group ->
+      group.items.forEach {
+        checkNavItem(it, screenIds, "$path.group[${group.id}].item[${it.id}]", issues)
+      }
+    }
+    nav.footer.forEach { checkNavItem(it, screenIds, "$path.footer.item[${it.id}]", issues) }
+    return issues
+  }
+
+  fun validateApplication(
+    app: ApplicationSpec,
+    navIds: Set<String>,
+    screenIds: Set<String>,
+  ): List<ValidationIssue> {
+    val issues = mutableListOf<ValidationIssue>()
+    val path = "application[${app.appId}]"
+    if (app.navigation !in navIds)
+      issues +=
+        ValidationIssue(
+          path,
+          "application navigation '${app.navigation}' is not a known navigation spec",
+        )
+    val dest = app.startDestination
+    if (dest is Destination.Screen && dest.id !in screenIds) {
+      issues += ValidationIssue(path, "start destination '${dest.id}' is not a known screen")
+    }
+    return issues
+  }
+
+  private fun checkNavItem(
+    item: NavItem,
+    screenIds: Set<String>,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    val dest = item.destination
+    if (dest is Destination.Screen && dest.id !in screenIds) {
+      issues +=
+        ValidationIssue(
+          "$path.destination",
+          "destination screen '${dest.id}' is not a known screen",
+        )
+    }
+    checkBadge(item.badge, screenIds, "$path.badge", issues)
+    checkAction(item.onClick, emptySet(), screenIds, "$path.onClick", issues)
+  }
+
+  private fun checkBadge(
+    badge: Badge?,
+    screenIds: Set<String>,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    if (badge != null && badge.countOf !in screenIds) {
+      issues += ValidationIssue(path, "badge countOf '${badge.countOf}' is not a known screen")
+    }
+  }
+
+  private fun checkComponent(name: String, path: String, issues: MutableList<ValidationIssue>) {
+    if (name !in catalog.viewTypes) issues += ValidationIssue(path, "unknown ViewType '$name'")
+  }
+
+  private fun checkField(
+    name: String,
+    fields: Set<String>,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    if (name !in fields) issues += ValidationIssue(path, "unknown field '$name'")
+  }
+
+  private fun checkParam(
+    param: String,
+    state: String?,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    if (param !in catalog.searchParams[state].orEmpty()) {
+      issues += ValidationIssue(path, "unknown search param '$param' for state '$state'")
+    }
+  }
+
+  private fun checkLeading(
+    leading: Leading?,
+    fields: Set<String>,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    if (leading is Leading.Avatar)
+      checkField(leading.initialsOf.field, fields, "$path.leading", issues)
+  }
+
+  private fun checkStatus(
+    status: Status?,
+    fields: Set<String>,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    when (status) {
+      is Status.Dot -> checkField(status.field, fields, "$path.status", issues)
+      is Status.CountBadge -> checkField(status.field, fields, "$path.status", issues)
+      null -> Unit
+    }
+  }
+
+  internal fun checkAction(
+    action: Action?,
+    fields: Set<String>,
+    screenIds: Set<String>,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    when (action) {
+      is Action.Navigate -> {
+        if (action.screen !in screenIds) {
+          issues +=
+            ValidationIssue(path, "navigate target '${action.screen}' is not a known screen")
+        }
+        action.id?.let { checkField(it.field, fields, "$path.id", issues) }
+      }
+      is Action.Invoke -> action.arg?.let { checkField(it.field, fields, "$path.arg", issues) }
+      null -> Unit
+    }
+  }
+
+  private fun checkCard(
+    card: CardSpec,
+    fields: Set<String>,
+    screenIds: Set<String>,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    checkLeading(card.leading, fields, path, issues)
+    card.title?.let { checkField(it.field, fields, "$path.title", issues) }
+    card.subtitle.forEach { checkField(it.field, fields, "$path.subtitle", issues) }
+    checkStatus(card.status, fields, path, issues)
+    checkAction(card.onClick, fields, screenIds, "$path.onClick", issues)
+  }
+
+  private fun checkSearch(
+    search: SearchSpec,
+    state: String?,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    search.filters.forEach { checkParam(it.param, state, "$path.filter[${it.param}]", issues) }
+    search.sort?.let { checkParam(it.param, state, "$path.sort", issues) }
+    search.text?.on?.forEach { checkParam(it, state, "$path.text", issues) }
+  }
+
+  private fun checkSection(
+    section: Section,
+    pivotFields: Set<String>,
+    screenIds: Set<String>,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    when (section) {
+      is Section.HeaderSection -> {
+        checkComponent(section.component, "$path.component", issues)
+        checkLeading(section.leading, pivotFields, path, issues)
+        section.title?.let { checkField(it.field, pivotFields, "$path.title", issues) }
+        section.subtitle.forEach { checkField(it.field, pivotFields, "$path.subtitle", issues) }
+        checkStatus(section.status, pivotFields, path, issues)
+      }
+      is Section.ActionRowSection ->
+        section.actions.forEach {
+          checkAction(it.onClick, pivotFields, screenIds, "$path.action[${it.label}]", issues)
+        }
+      is Section.StatRowSection ->
+        section.stats.forEach {
+          checkField(it.value.field, pivotFields, "$path.stat[${it.label}]", issues)
+        }
+      is Section.FieldGridSection ->
+        section.fields.forEach {
+          checkField(it.field, pivotFields, "$path.field[${it.label}]", issues)
+          checkAction(it.link, pivotFields, screenIds, "$path.field[${it.label}].link", issues)
+        }
+      is Section.ListSection -> {
+        checkComponent(section.component, "$path.component", issues)
+        if (section.state !in catalog.states)
+          issues += ValidationIssue(path, "unknown section state '${section.state}'")
+        val sectionFields = catalog.states[section.state].orEmpty()
+        val item = section.item
+        checkLeading(item.leading, sectionFields, "$path.item", issues)
+        item.title?.let { checkField(it.field, sectionFields, "$path.item.title", issues) }
+        item.subtitle.forEach { checkField(it.field, sectionFields, "$path.item.subtitle", issues) }
+        checkStatus(item.status, sectionFields, "$path.item", issues)
+        checkAction(item.onClick, sectionFields, screenIds, "$path.item.onClick", issues)
+        checkAction(section.viewAll, pivotFields, screenIds, "$path.viewAll", issues)
+        section.trailingLink?.let {
+          checkAction(it.action, pivotFields, screenIds, "$path.trailingLink", issues)
+        }
+      }
+    }
+  }
+}
