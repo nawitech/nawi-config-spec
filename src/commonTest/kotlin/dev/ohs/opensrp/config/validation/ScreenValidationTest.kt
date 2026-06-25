@@ -67,7 +67,7 @@ class ScreenValidationTest {
   }
 
   @Test
-  fun unknown_state_field_viewtype_param_and_navigate_are_flagged() {
+  fun unknown_state_viewtype_field_and_navigate_are_flagged() {
     val broken =
       screenSpec("households") {
         state = "NopeState"
@@ -85,7 +85,7 @@ class ScreenValidationTest {
     assertTrue(messages.any { it.contains("unknown state 'NopeState'") })
     assertTrue(messages.any { it.contains("unknown ViewType 'MysteryCard'") })
     assertTrue(messages.any { it.contains("unknown field 'ghostField'") })
-    assertTrue(messages.any { it.contains("unknown search param 'madeUpParam'") })
+    assertTrue(messages.none { it.contains("unknown search param") })
     assertTrue(messages.any { it.contains("navigate target 'noSuchScreen'") })
   }
 }

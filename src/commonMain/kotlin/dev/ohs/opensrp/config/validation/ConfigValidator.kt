@@ -169,9 +169,9 @@ class ConfigValidator(private val catalog: Catalog) {
     path: String,
     issues: MutableList<ValidationIssue>,
   ) {
-    if (param !in catalog.searchParams[state].orEmpty()) {
+    val known = catalog.searchParams[state] ?: return
+    if (param !in known)
       issues += ValidationIssue(path, "unknown search param '$param' for state '$state'")
-    }
   }
 
   private fun checkLeading(
