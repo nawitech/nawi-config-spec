@@ -19,6 +19,7 @@ import dev.ohs.opensrp.config.model.Action
 import dev.ohs.opensrp.config.model.BoolOp
 import dev.ohs.opensrp.config.model.CardSpec
 import dev.ohs.opensrp.config.model.Criterion
+import dev.ohs.opensrp.config.model.DetailSpec
 import dev.ohs.opensrp.config.model.EmptyState
 import dev.ohs.opensrp.config.model.FieldRef
 import dev.ohs.opensrp.config.model.Filter
@@ -131,8 +132,10 @@ class ListBuilder {
 class ScreenBuilder(private val id: String) {
   var title: String? = null
   var state: String? = null
+  var pivot: String? = null
   private var search: SearchSpec = SearchSpec()
   private var list: ListSpec? = null
+  private var detail: DetailSpec? = null
 
   fun search(block: SearchBuilder.() -> Unit) {
     search = SearchBuilder().apply(block).build()
@@ -142,7 +145,20 @@ class ScreenBuilder(private val id: String) {
     list = ListBuilder().apply(block).build()
   }
 
-  internal fun build(): ScreenSpec = ScreenSpec(id, title, state, search, list)
+  fun detail(block: DetailBuilder.() -> Unit) {
+    detail = DetailBuilder().apply(block).build()
+  }
+
+  internal fun build(): ScreenSpec =
+    ScreenSpec(
+      id = id,
+      title = title,
+      state = state,
+      pivot = pivot,
+      search = search,
+      list = list,
+      detail = detail,
+    )
 }
 
 fun screenSpec(id: String, block: ScreenBuilder.() -> Unit): ScreenSpec =

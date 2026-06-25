@@ -37,3 +37,5 @@ fun countBadge(field: String): Status = Status.CountBadge(field)
 fun navigate(screen: String, id: FieldRef? = null): Action = Action.Navigate(screen, id)
 
 fun action(name: String, arg: FieldRef? = null): Action = Action.Invoke(name, arg)
+
+fun invoke(name: String, arg: FieldRef? = null): Action = Action.Invoke(name, arg)

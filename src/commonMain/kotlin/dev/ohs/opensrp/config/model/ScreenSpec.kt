@@ -52,6 +52,8 @@ data class ScreenSpec(
   val id: String,
   val title: String? = null,
   val state: String? = null,
+  val pivot: String? = null,
   val search: SearchSpec = SearchSpec(),
   val list: ListSpec? = null,
+  val detail: DetailSpec? = null,
 )
