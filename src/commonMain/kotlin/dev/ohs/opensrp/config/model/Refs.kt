@@ -32,6 +32,10 @@ sealed interface Status {
   @Serializable @SerialName("dot") data class Dot(val field: String) : Status
 
   @Serializable @SerialName("countBadge") data class CountBadge(val field: String) : Status
+
+  @Serializable
+  @SerialName("label")
+  data class Label(val field: String, val text: String, val tone: String? = null) : Status
 }
 
 @Serializable

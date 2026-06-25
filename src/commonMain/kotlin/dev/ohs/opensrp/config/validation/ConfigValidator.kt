@@ -193,6 +193,7 @@ class ConfigValidator(private val catalog: Catalog) {
     when (status) {
       is Status.Dot -> checkField(status.field, fields, "$path.status", issues)
       is Status.CountBadge -> checkField(status.field, fields, "$path.status", issues)
+      is Status.Label -> checkField(status.field, fields, "$path.status", issues)
       null -> Unit
     }
   }
