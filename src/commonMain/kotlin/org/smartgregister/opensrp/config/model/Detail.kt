@@ -1,0 +1,87 @@
+/*
+ * Copyright 2026 Open Health Stack Foundation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.smartgregister.opensrp.config.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable data class ActionItem(val label: String, val icon: String, val onClick: Action)
+
+@Serializable data class Stat(val label: String, val value: FieldRef)
+
+@Serializable data class GridField(val label: String, val field: String, val link: Action? = null)
+
+@Serializable data class Link(val label: String, val action: Action)
+
+@Serializable
+data class ItemSpec(
+  val leading: Leading? = null,
+  val title: FieldRef? = null,
+  val subtitle: List<FieldRef> = emptyList(),
+  val status: Status? = null,
+  val onClick: Action? = null,
+)
+
+@Serializable
+sealed interface Section {
+  val id: String
+
+  @Serializable
+  @SerialName("header")
+  data class HeaderSection(
+    override val id: String,
+    val component: String,
+    val leading: Leading? = null,
+    val title: FieldRef? = null,
+    val subtitle: List<FieldRef> = emptyList(),
+    val status: Status? = null,
+  ) : Section
+
+  @Serializable
+  @SerialName("actionRow")
+  data class ActionRowSection(
+    override val id: String,
+    val actions: List<ActionItem>,
+    val overflow: String? = null,
+  ) : Section
+
+  @Serializable
+  @SerialName("statRow")
+  data class StatRowSection(override val id: String, val stats: List<Stat>) : Section
+
+  @Serializable
+  @SerialName("fieldGrid")
+  data class FieldGridSection(
+    override val id: String,
+    val title: String,
+    val columns: Int,
+    val fields: List<GridField>,
+  ) : Section
+
+  @Serializable
+  @SerialName("section")
+  data class ListSection(
+    override val id: String,
+    val title: String,
+    val component: String,
+    val state: String,
+    val item: ItemSpec,
+    val viewAll: Action? = null,
+    val trailingLink: Link? = null,
+  ) : Section
+}
+
+@Serializable data class DetailSpec(val sections: List<Section>)

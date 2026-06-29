@@ -25,7 +25,7 @@ plugins {
 
 kotlin {
   androidLibrary {
-    namespace = "dev.ohs.opensrp.config"
+    namespace = "org.smartgregister.opensrp.config"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     minSdk = libs.versions.android.minSdk.get().toInt()
     compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }
