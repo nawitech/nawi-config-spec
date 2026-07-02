@@ -39,6 +39,13 @@ sealed interface Status {
 }
 
 @Serializable
+enum class QuestionnaireMode {
+  EDIT,
+  READ_ONLY,
+  REVIEW,
+}
+
+@Serializable
 sealed interface Action {
   @Serializable
   @SerialName("navigate")
@@ -47,4 +54,23 @@ sealed interface Action {
   @Serializable
   @SerialName("invoke")
   data class Invoke(val name: String, val arg: FieldRef? = null) : Action
+
+  /**
+   * Carries a flexible [params] bag (e.g. `questionnaireId`, `subjectId`, `mode`) so new keys can
+   * be added without changing the model. Convenience accessors read the well-known keys.
+   */
+  @Serializable
+  @SerialName("launchQuestionnaire")
+  data class LaunchQuestionnaire(val params: Map<String, String> = emptyMap()) : Action {
+    val questionnaireId: String
+      get() = params["questionnaireId"].orEmpty()
+
+    val subjectId: String?
+      get() = params["subjectId"]
+
+    val mode: QuestionnaireMode
+      get() =
+        params["mode"]?.let { runCatching { QuestionnaireMode.valueOf(it) }.getOrNull() }
+          ?: QuestionnaireMode.EDIT
+  }
 }

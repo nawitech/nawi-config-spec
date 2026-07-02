@@ -38,7 +38,7 @@ class DetailModelTest {
               id = "actions",
               actions =
                 listOf(ActionItem("Record visit", "calendar", Action.Invoke("record-visit"))),
-              overflow = "More",
+              overflow = listOf(MenuEntry.Item("Archive", onClick = Action.Invoke("archive"))),
             ),
             Section.StatRowSection(
               id = "stats",

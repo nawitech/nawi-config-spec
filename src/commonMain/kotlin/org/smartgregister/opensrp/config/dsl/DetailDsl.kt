@@ -23,6 +23,7 @@ import org.smartgregister.opensrp.config.model.GridField
 import org.smartgregister.opensrp.config.model.ItemSpec
 import org.smartgregister.opensrp.config.model.Leading
 import org.smartgregister.opensrp.config.model.Link
+import org.smartgregister.opensrp.config.model.MenuEntry
 import org.smartgregister.opensrp.config.model.Section
 import org.smartgregister.opensrp.config.model.Stat
 import org.smartgregister.opensrp.config.model.Status
@@ -41,7 +42,7 @@ class ItemBuilder {
 @ConfigDsl
 class ActionRowBuilder {
   private val actions = mutableListOf<ActionItem>()
-  var overflow: String? = null
+  var overflow: List<MenuEntry>? = null
 
   fun action(label: String, icon: String, onClick: Action) {
     actions += ActionItem(label, icon, onClick)

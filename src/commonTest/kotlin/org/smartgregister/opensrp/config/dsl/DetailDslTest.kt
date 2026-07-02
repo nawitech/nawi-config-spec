@@ -18,6 +18,7 @@ package org.smartgregister.opensrp.config.dsl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.smartgregister.opensrp.config.model.MenuEntry
 import org.smartgregister.opensrp.config.model.ScreenSpec
 import org.smartgregister.opensrp.config.model.Section
 import org.smartgregister.opensrp.config.serialization.ConfigJson
@@ -35,7 +36,7 @@ class DetailDslTest {
         }
         actionRow("actions") {
           action("Record visit", "calendar", invoke("record-visit"))
-          overflow = "More"
+          overflow = listOf(MenuEntry.Item("Archive", onClick = invoke("archive")))
         }
         statRow("stats") { stat("Members", field("memberCount")) }
         section("members", "Members", "Row", "HouseholdMember") {

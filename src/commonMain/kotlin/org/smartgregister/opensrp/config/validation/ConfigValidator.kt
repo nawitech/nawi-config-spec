@@ -214,6 +214,9 @@ class ConfigValidator(private val catalog: Catalog) {
         action.id?.let { checkField(it.field, fields, "$path.id", issues) }
       }
       is Action.Invoke -> action.arg?.let { checkField(it.field, fields, "$path.arg", issues) }
+      is Action.LaunchQuestionnaire -> {
+        action.subjectId?.let { checkField(it, fields, "$path.subjectId", issues) }
+      }
       null -> Unit
     }
   }

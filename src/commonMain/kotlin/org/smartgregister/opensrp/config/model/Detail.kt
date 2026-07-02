@@ -20,6 +20,24 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class ActionItem(val label: String, val icon: String, val onClick: Action)
 
+/**
+ * One row of a configurable menu (overflow "More" or a screen toolbar). An [Item] may carry an
+ * optional [icon] and a [tone] (e.g. `"destructive"` → red); a [Separator] draws a divider.
+ */
+@Serializable
+sealed interface MenuEntry {
+  @Serializable
+  @SerialName("item")
+  data class Item(
+    val label: String,
+    val icon: String? = null,
+    val tone: String? = null,
+    val onClick: Action,
+  ) : MenuEntry
+
+  @Serializable @SerialName("separator") data object Separator : MenuEntry
+}
+
 @Serializable data class Stat(val label: String, val value: FieldRef)
 
 @Serializable data class GridField(val label: String, val field: String, val link: Action? = null)
@@ -55,7 +73,8 @@ sealed interface Section {
   data class ActionRowSection(
     override val id: String,
     val actions: List<ActionItem>,
-    val overflow: String? = null,
+    /** Items shown under an inline "More" overflow button next to the action buttons. */
+    val overflow: List<MenuEntry>? = null,
   ) : Section
 
   @Serializable

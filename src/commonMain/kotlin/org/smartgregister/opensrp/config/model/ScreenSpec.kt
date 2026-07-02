@@ -45,7 +45,11 @@ data class ListSpec(
   val paging: PagingSpec = PagingSpec(),
   val sortOptions: List<SortOption> = emptyList(),
   val empty: EmptyState? = null,
+  /** Optional floating action (e.g. launch a registration form). No `fab` → no FAB shown. */
+  val fab: FabAction? = null,
 )
+
+@Serializable data class FabAction(val label: String, val icon: String, val onClick: Action)
 
 @Serializable
 data class ScreenSpec(
@@ -56,4 +60,6 @@ data class ScreenSpec(
   val search: SearchSpec = SearchSpec(),
   val list: ListSpec? = null,
   val detail: DetailSpec? = null,
+  /** App-bar overflow (toolbar) menu, available on both the list and detail of this screen. */
+  val toolbarMenu: List<MenuEntry>? = null,
 )
