@@ -101,6 +101,11 @@ sealed interface Section {
     val viewAll: Action? = null,
     val trailingLink: Link? = null,
   ) : Section
+
+  @Serializable
+  @SerialName("visitsTasks")
+  data class VisitsTasksSection(override val id: String, val title: String = "Visits & tasks") :
+    Section
 }
 
 @Serializable data class DetailSpec(val sections: List<Section>)

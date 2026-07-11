@@ -290,6 +290,7 @@ class ConfigValidator(private val catalog: Catalog) {
           checkAction(it.action, pivotFields, screenIds, "$path.trailingLink", issues)
         }
       }
+      is Section.VisitsTasksSection -> Unit
     }
   }
 }
