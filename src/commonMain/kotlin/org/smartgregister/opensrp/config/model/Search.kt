@@ -60,6 +60,12 @@ sealed interface Criterion {
   @Serializable
   @SerialName("date")
   data class DateValue(val comparator: DateComparator, val value: String) : Criterion
+
+  @Serializable @SerialName("reference") data class ReferenceValue(val value: String) : Criterion
+
+  @Serializable
+  @SerialName("number")
+  data class NumberValue(val comparator: DateComparator, val value: String) : Criterion
 }
 
 @Serializable

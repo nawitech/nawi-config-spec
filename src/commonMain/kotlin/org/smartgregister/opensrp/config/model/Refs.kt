@@ -47,9 +47,14 @@ enum class QuestionnaireMode {
 
 @Serializable
 sealed interface Action {
+  /** @param id declarative field name; @param resolvedId its resolved value, set at click time. */
   @Serializable
   @SerialName("navigate")
-  data class Navigate(val screen: String, val id: FieldRef? = null) : Action
+  data class Navigate(
+    val screen: String,
+    val id: FieldRef? = null,
+    val resolvedId: String? = null,
+  ) : Action
 
   @Serializable
   @SerialName("invoke")
