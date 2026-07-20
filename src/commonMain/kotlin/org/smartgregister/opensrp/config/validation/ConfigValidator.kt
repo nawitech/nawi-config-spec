@@ -284,6 +284,19 @@ class ConfigValidator(private val catalog: Catalog) {
           checkField(it.field, pivotFields, "$path.field[${it.label}]", issues)
           checkAction(it.link, pivotFields, screenIds, "$path.field[${it.label}].link", issues)
         }
+      is Section.SummaryCardSection -> {
+        section.name?.let { checkField(it.field, pivotFields, "$path.name", issues) }
+        section.subtitle.forEach { checkField(it.field, pivotFields, "$path.subtitle", issues) }
+        section.chips.forEach { checkField(it.field, pivotFields, "$path.chip", issues) }
+        section.facts.forEach {
+          checkField(it.field, pivotFields, "$path.fact[${it.label}]", issues)
+          checkAction(it.link, pivotFields, screenIds, "$path.fact[${it.label}].link", issues)
+        }
+      }
+      is Section.VitalsGridSection ->
+        section.metrics.forEach {
+          checkField(it.value.field, pivotFields, "$path.metric[${it.label}]", issues)
+        }
       is Section.ListSection -> {
         checkComponent(section.component, "$path.component", issues)
         if (section.state !in catalog.states)

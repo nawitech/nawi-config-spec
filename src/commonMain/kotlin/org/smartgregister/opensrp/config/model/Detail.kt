@@ -44,6 +44,15 @@ sealed interface MenuEntry {
 
 @Serializable data class GridField(val label: String, val field: String, val link: Action? = null)
 
+/**
+ * One vitals-grid cell: a labelled value bound to [value], optionally flagged abnormal by
+ * [abnormalWhen] — a comparison expression `"<op><threshold>"` (`op` one of `>`, `<`, `>=`, `<=`,
+ * e.g. `">38"`) matched against the leading numeric portion of the bound value (so `"39.1°C"`
+ * against `">38"` is abnormal). Absent or unparsable [abnormalWhen] never flags abnormal.
+ */
+@Serializable
+data class VitalMetric(val label: String, val value: FieldRef, val abnormalWhen: String? = null)
+
 @Serializable data class Link(val label: String, val action: Action)
 
 @Serializable
@@ -94,6 +103,35 @@ sealed interface Section {
     val title: String,
     val columns: Int,
     val fields: List<GridField>,
+  ) : Section
+
+  /**
+   * Patient/entity summary card: a bound [name] with toned [chips] beside it, a joined [subtitle]
+   * line, and a `label: value` [facts] grid below a divider (Figma `Patient summary`, node
+   * `27952:101`).
+   */
+  @Serializable
+  @SerialName("summaryCard")
+  data class SummaryCardSection(
+    override val id: String,
+    val title: String? = null,
+    val name: FieldRef? = null,
+    val subtitle: List<FieldRef> = emptyList(),
+    val chips: List<FieldRef> = emptyList(),
+    val facts: List<GridField> = emptyList(),
+  ) : Section
+
+  /**
+   * Row of labelled vitals cells (Figma `Vitals`, node `27953:104`), [columns]-wide, each metric
+   * rendered in a critical tone when its bound value matches [VitalMetric.abnormalWhen].
+   */
+  @Serializable
+  @SerialName("vitalsGrid")
+  data class VitalsGridSection(
+    override val id: String,
+    val title: String? = null,
+    val columns: Int = 2,
+    val metrics: List<VitalMetric> = emptyList(),
   ) : Section
 
   @Serializable
