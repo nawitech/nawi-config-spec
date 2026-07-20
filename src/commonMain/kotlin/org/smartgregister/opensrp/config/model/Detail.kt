@@ -40,6 +40,8 @@ sealed interface MenuEntry {
 
 @Serializable data class Stat(val label: String, val value: FieldRef)
 
+@Serializable data class StatTile(val label: String, val countOf: String, val tone: String? = null)
+
 @Serializable data class GridField(val label: String, val field: String, val link: Action? = null)
 
 @Serializable data class Link(val label: String, val action: Action)
@@ -80,6 +82,10 @@ sealed interface Section {
   @Serializable
   @SerialName("statRow")
   data class StatRowSection(override val id: String, val stats: List<Stat>) : Section
+
+  @Serializable
+  @SerialName("statTiles")
+  data class StatTileRowSection(override val id: String, val tiles: List<StatTile>) : Section
 
   @Serializable
   @SerialName("fieldGrid")

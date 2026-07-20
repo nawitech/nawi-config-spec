@@ -269,6 +269,16 @@ class ConfigValidator(private val catalog: Catalog) {
         section.stats.forEach {
           checkField(it.value.field, pivotFields, "$path.stat[${it.label}]", issues)
         }
+      is Section.StatTileRowSection ->
+        section.tiles.forEach {
+          if (it.countOf !in screenIds) {
+            issues +=
+              ValidationIssue(
+                "$path.tile[${it.label}]",
+                "countOf '${it.countOf}' is not a known screen",
+              )
+          }
+        }
       is Section.FieldGridSection ->
         section.fields.forEach {
           checkField(it.field, pivotFields, "$path.field[${it.label}]", issues)
