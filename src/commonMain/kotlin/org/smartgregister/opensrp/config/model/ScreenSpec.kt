@@ -29,6 +29,34 @@ data class CardSpec(
   val subtitle: List<FieldRef> = emptyList(),
   val status: Status? = null,
   val onClick: Action? = null,
+  /** Column definitions for `layout = "TableList"`; unused by the default card layouts. */
+  val columns: List<ColumnSpec>? = null,
+)
+
+enum class ColumnKind {
+  Text,
+  Chip,
+  Action,
+}
+
+/**
+ * One column of a `TableList` (see [ListSpec.layout]).
+ *
+ * @param header column heading text.
+ * @param field state-row field read for [ColumnKind.Text]/[ColumnKind.Chip] cells; ignored for
+ *   [ColumnKind.Action].
+ * @param width fixed column width in dp; `null` lets the column fill remaining space.
+ * @param kind cell rendering: plain text, a toned [org.smartgregister.opensrp.config.model.Status]
+ *   like chip, or an action button.
+ * @param onClick required for [ColumnKind.Action] columns; the button's tap action.
+ */
+@Serializable
+data class ColumnSpec(
+  val header: String,
+  val field: String,
+  val width: Float? = null,
+  val kind: ColumnKind = ColumnKind.Text,
+  val onClick: Action? = null,
 )
 
 enum class PagingMode {
