@@ -297,6 +297,14 @@ class ConfigValidator(private val catalog: Catalog) {
         section.metrics.forEach {
           checkField(it.value.field, pivotFields, "$path.metric[${it.label}]", issues)
         }
+      is Section.TimelineSection -> {
+        if (section.state !in catalog.states)
+          issues += ValidationIssue(path, "unknown section state '${section.state}'")
+        val sectionFields = catalog.states[section.state].orEmpty()
+        checkField(section.item.date.field, sectionFields, "$path.item.date", issues)
+        checkField(section.item.text.field, sectionFields, "$path.item.text", issues)
+        section.item.tone?.let { checkField(it.field, sectionFields, "$path.item.tone", issues) }
+      }
       is Section.ListSection -> {
         checkComponent(section.component, "$path.component", issues)
         if (section.state !in catalog.states)

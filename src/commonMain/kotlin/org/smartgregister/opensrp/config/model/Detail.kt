@@ -53,6 +53,9 @@ sealed interface MenuEntry {
 @Serializable
 data class VitalMetric(val label: String, val value: FieldRef, val abnormalWhen: String? = null)
 
+/** One timeline event row: a bound [date] and [text], optionally toned by [tone]. */
+@Serializable data class TimelineItem(val date: FieldRef, val text: FieldRef, val tone: FieldRef? = null)
+
 @Serializable data class Link(val label: String, val action: Action)
 
 @Serializable
@@ -132,6 +135,20 @@ sealed interface Section {
     val title: String? = null,
     val columns: Int = 2,
     val metrics: List<VitalMetric> = emptyList(),
+  ) : Section
+
+  /**
+   * Dated event list from a child [state], each row bound to [item] (Figma `Community history`,
+   * node `27952:117`), with an optional [title] and a "Shared record"-style [badge] chip.
+   */
+  @Serializable
+  @SerialName("timeline")
+  data class TimelineSection(
+    override val id: String,
+    val title: String? = null,
+    val badge: String? = null,
+    val state: String,
+    val item: TimelineItem,
   ) : Section
 
   @Serializable
