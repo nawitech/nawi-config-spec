@@ -80,5 +80,8 @@ sealed interface Action {
 
     val basedOn: String?
       get() = params["basedOn"]
+
+    val encounterId: String?
+      get() = params["encounterId"]
   }
 }

@@ -63,6 +63,21 @@ class LaunchQuestionnaireTest {
   }
 
   @Test
+  fun encounterIdAccessorReadsParam() {
+    val action =
+      Action.LaunchQuestionnaire(
+        params = mapOf("questionnaireId" to "place-lab-order", "encounterId" to "Encounter/e-x")
+      )
+    assertEquals("Encounter/e-x", action.encounterId)
+  }
+
+  @Test
+  fun encounterIdAccessorIsNullWhenAbsent() {
+    val action = Action.LaunchQuestionnaire(params = mapOf("questionnaireId" to "q"))
+    assertNull(action.encounterId)
+  }
+
+  @Test
   fun decodesFromJson() {
     val raw =
       """{"type":"launchQuestionnaire","params":{"questionnaireId":"enroll-client","mode":"EDIT"}}"""
