@@ -77,5 +77,8 @@ sealed interface Action {
       get() =
         params["mode"]?.let { runCatching { QuestionnaireMode.valueOf(it) }.getOrNull() }
           ?: QuestionnaireMode.EDIT
+
+    val basedOn: String?
+      get() = params["basedOn"]
   }
 }

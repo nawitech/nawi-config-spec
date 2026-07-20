@@ -17,6 +17,7 @@ package org.smartgregister.opensrp.config.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.serialization.json.Json
 
 class LaunchQuestionnaireTest {
@@ -44,6 +45,21 @@ class LaunchQuestionnaireTest {
     assertEquals("enroll-client", action.questionnaireId)
     assertEquals(QuestionnaireMode.READ_ONLY, action.mode)
     assertEquals(null, action.subjectId)
+  }
+
+  @Test
+  fun basedOnAccessorReadsParam() {
+    val action =
+      Action.LaunchQuestionnaire(
+        params = mapOf("questionnaireId" to "record-lab-result", "basedOn" to "ServiceRequest/sr-x")
+      )
+    assertEquals("ServiceRequest/sr-x", action.basedOn)
+  }
+
+  @Test
+  fun basedOnAccessorIsNullWhenAbsent() {
+    val action = Action.LaunchQuestionnaire(params = mapOf("questionnaireId" to "q"))
+    assertNull(action.basedOn)
   }
 
   @Test
