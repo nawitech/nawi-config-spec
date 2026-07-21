@@ -305,6 +305,24 @@ class ConfigValidator(private val catalog: Catalog) {
         checkField(section.item.text.field, sectionFields, "$path.item.text", issues)
         section.item.tone?.let { checkField(it.field, sectionFields, "$path.item.tone", issues) }
       }
+      is Section.OrdersCardSection -> {
+        section.actions.forEach {
+          checkAction(it.onClick, pivotFields, screenIds, "$path.action[${it.label}]", issues)
+        }
+        section.ordersState?.let { st ->
+          if (st !in catalog.states) issues += ValidationIssue(path, "unknown section state '$st'")
+          val sectionFields = catalog.states[st].orEmpty()
+          section.ordersItem?.let { item ->
+            checkField(item.title.field, sectionFields, "$path.ordersItem.title", issues)
+            item.subtitle?.let {
+              checkField(it.field, sectionFields, "$path.ordersItem.subtitle", issues)
+            }
+            item.status?.let {
+              checkField(it.field, sectionFields, "$path.ordersItem.status", issues)
+            }
+          }
+        }
+      }
       is Section.ListSection -> {
         checkComponent(section.component, "$path.component", issues)
         if (section.state !in catalog.states)

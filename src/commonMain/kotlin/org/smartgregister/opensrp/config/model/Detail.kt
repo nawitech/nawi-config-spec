@@ -56,6 +56,16 @@ data class VitalMetric(val label: String, val value: FieldRef, val abnormalWhen:
 /** One timeline event row: a bound [date] and [text], optionally toned by [tone]. */
 @Serializable data class TimelineItem(val date: FieldRef, val text: FieldRef, val tone: FieldRef? = null)
 
+/**
+ * One order row: a bound [title]/[subtitle] and a toned [status] chip (e.g. "In lab", "Ordered").
+ */
+@Serializable
+data class OrderRowItem(
+  val title: FieldRef,
+  val subtitle: FieldRef? = null,
+  val status: FieldRef? = null,
+)
+
 @Serializable data class Link(val label: String, val action: Action)
 
 @Serializable
@@ -149,6 +159,22 @@ sealed interface Section {
     val badge: String? = null,
     val state: String,
     val item: TimelineItem,
+  ) : Section
+
+  /**
+   * Place-orders card (Figma `Place orders`, node `27953:128`): [actions] launch new orders (e.g.
+   * `place-lab-order`, `place-medication-order`, `referral`), and an optional "Orders this visit"
+   * list from a child [ordersState] renders each row via [ordersItem]. A `null` [ordersState] shows
+   * only the action buttons.
+   */
+  @Serializable
+  @SerialName("ordersCard")
+  data class OrdersCardSection(
+    override val id: String,
+    val title: String? = null,
+    val actions: List<ActionItem> = emptyList(),
+    val ordersState: String? = null,
+    val ordersItem: OrderRowItem? = null,
   ) : Section
 
   @Serializable
