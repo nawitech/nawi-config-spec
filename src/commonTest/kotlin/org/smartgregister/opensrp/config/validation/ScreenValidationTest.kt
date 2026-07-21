@@ -24,6 +24,12 @@ import org.smartgregister.opensrp.config.dsl.icon
 import org.smartgregister.opensrp.config.dsl.navigate
 import org.smartgregister.opensrp.config.dsl.screenSpec
 import org.smartgregister.opensrp.config.dsl.statusDot
+import org.smartgregister.opensrp.config.model.Action
+import org.smartgregister.opensrp.config.model.CardSpec
+import org.smartgregister.opensrp.config.model.ColumnKind
+import org.smartgregister.opensrp.config.model.ColumnSpec
+import org.smartgregister.opensrp.config.model.ListSpec
+import org.smartgregister.opensrp.config.model.ScreenSpec
 
 class ScreenValidationTest {
   private val catalog =
@@ -31,13 +37,39 @@ class ScreenValidationTest {
       states =
         mapOf(
           "HouseholdListItem" to
-            setOf("name", "village", "identifier", "memberCount", "taskStatus", "householdId")
+            setOf("name", "village", "identifier", "memberCount", "taskStatus", "householdId"),
+          "LabWorklistState" to
+            setOf("patientName", "test", "orderedOn", "orderId", "orderRef", "patientRef", "patientId"),
         ),
-      viewTypes = setOf("VerticalList", "RegisterCard"),
+      viewTypes = setOf("VerticalList", "RegisterCard", "TableList", "TableRow"),
       searchParams =
         mapOf("HouseholdListItem" to setOf("type", "_lastUpdated", "name", "identifier")),
     )
   private val validator = ConfigValidator(catalog)
+
+  private fun labQueue(columns: List<ColumnSpec>) =
+    ScreenSpec(
+      id = "lab-queue",
+      state = "LabWorklistState",
+      list =
+        ListSpec(
+          layout = "TableList",
+          card =
+            CardSpec(
+              component = "TableRow",
+              onClick = navigate("lab-queue", id = field("patientRef")),
+              columns = columns,
+            ),
+        ),
+    )
+
+  private fun recordResultColumn(params: Map<String, String>) =
+    ColumnSpec(
+      header = "Record result",
+      field = "orderId",
+      kind = ColumnKind.Action,
+      onClick = Action.LaunchQuestionnaire(params = params),
+    )
 
   private fun households() =
     screenSpec("households") {
@@ -146,6 +178,61 @@ class ScreenValidationTest {
         )
       }
     )
+  }
+
+  @Test
+  fun valid_table_list_columns_have_no_issues() {
+    val screen =
+      labQueue(
+        listOf(
+          ColumnSpec(header = "Patient", field = "patientName"),
+          ColumnSpec(header = "Test", field = "test"),
+          recordResultColumn(mapOf("questionnaireId" to "record-lab-result", "basedOn" to "orderRef")),
+        )
+      )
+    val issues = validator.validateScreen(screen, screenIds = setOf("lab-queue"))
+    assertEquals(emptyList(), issues)
+  }
+
+  @Test
+  fun table_list_text_column_with_unknown_field_is_flagged() {
+    val screen = labQueue(listOf(ColumnSpec(header = "Patient", field = "ghostField")))
+    val issues = validator.validateScreen(screen, screenIds = setOf("lab-queue"))
+    val messages = issues.map { it.message }
+    assertTrue(messages.any { it.contains("unknown field 'ghostField'") }, messages.toString())
+  }
+
+  @Test
+  fun table_list_action_column_basedOn_typo_is_flagged() {
+    val screen =
+      labQueue(
+        listOf(recordResultColumn(mapOf("questionnaireId" to "record-lab-result", "basedOn" to "orderReff")))
+      )
+    val issues = validator.validateScreen(screen, screenIds = setOf("lab-queue"))
+    assertTrue(
+      issues.any { it.path.contains("basedOn") && it.message.contains("unknown field 'orderReff'") },
+      issues.toString(),
+    )
+  }
+
+  @Test
+  fun table_list_action_column_subjectId_is_flagged_as_unresolved() {
+    val screen =
+      labQueue(
+        listOf(
+          recordResultColumn(
+            mapOf("questionnaireId" to "record-lab-result", "subjectId" to "patientId", "basedOn" to "orderRef")
+          )
+        )
+      )
+    val issues = validator.validateScreen(screen, screenIds = setOf("lab-queue"))
+    val messages = issues.map { it.message }
+    assertTrue(
+      messages.any { it.contains("subjectId is not resolved on a list-row action") },
+      messages.toString(),
+    )
+    // patientId is itself a projected column, so checkField accepts it; the guard is what catches it.
+    assertTrue(messages.none { it.contains("unknown field 'patientId'") }, messages.toString())
   }
 
   @Test

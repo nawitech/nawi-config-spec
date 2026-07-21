@@ -19,6 +19,7 @@ import org.smartgregister.opensrp.config.model.Action
 import org.smartgregister.opensrp.config.model.ApplicationSpec
 import org.smartgregister.opensrp.config.model.Badge
 import org.smartgregister.opensrp.config.model.CardSpec
+import org.smartgregister.opensrp.config.model.ColumnKind
 import org.smartgregister.opensrp.config.model.ConfigBundle
 import org.smartgregister.opensrp.config.model.Destination
 import org.smartgregister.opensrp.config.model.Leading
@@ -251,6 +252,10 @@ class ConfigValidator(private val catalog: Catalog) {
       is Action.Invoke -> action.arg?.let { checkField(it.field, fields, "$path.arg", issues) }
       is Action.LaunchQuestionnaire -> {
         action.subjectId?.let { checkField(it, fields, "$path.subjectId", issues) }
+        // basedOn names the row/detail field carrying the order reference the fulfilment event links
+        // back to. A typo here does not fail loudly at runtime — the event just persists with no
+        // order link and the order never completes — so it must be caught at the config gate.
+        action.basedOn?.let { checkField(it, fields, "$path.basedOn", issues) }
       }
       null -> Unit
     }
@@ -268,6 +273,25 @@ class ConfigValidator(private val catalog: Catalog) {
     card.subtitle.forEach { checkField(it.field, fields, "$path.subtitle", issues) }
     checkStatus(card.status, fields, path, issues)
     checkAction(card.onClick, fields, screenIds, "$path.onClick", issues)
+    card.columns?.forEach { column ->
+      val columnPath = "$path.column[${column.header}]"
+      // An Action column renders a button, not a bound cell, so its `field` is ignored (see
+      // ColumnSpec); Text/Chip columns read `field` and must resolve to a projected row column.
+      if (column.kind != ColumnKind.Action) checkField(column.field, fields, columnPath, issues)
+      column.onClick?.let { onClick ->
+        checkAction(onClick, fields, screenIds, "$columnPath.onClick", issues)
+        // A list-row action inherits its subject from the tapped row; an explicit subjectId is left
+        // unresolved on a list screen and blocks that inheritance, breaking the launch. Recording it
+        // here turns that silent runtime failure into a boot-time error.
+        if (onClick is Action.LaunchQuestionnaire && onClick.subjectId != null) {
+          issues +=
+            ValidationIssue(
+              "$columnPath.onClick",
+              "subjectId is not resolved on a list-row action; remove it so the tapped row's subject is used",
+            )
+        }
+      }
+    }
   }
 
   private fun checkSearch(
