@@ -48,4 +48,11 @@ data class NavigationSpec(
   val footer: List<NavItem> = emptyList(),
   val showSyncStatus: Boolean = true,
   val showLogout: Boolean = true,
+  /**
+   * Uppercase role/station label shown above the drawer groups (e.g. "Lab station",
+   * "Pharmacy"). Declared per profile so each role (Arc C) can override the drawer header
+   * without touching app code; falls back to [org.smartgregister.opensrp.config.model.ProfileSource.role]
+   * when unset.
+   */
+  val sectionLabel: String? = null,
 )

@@ -53,6 +53,7 @@ class NavigationBuilder(private val id: String) {
   private var footer: List<NavItem> = emptyList()
   var showSyncStatus: Boolean = true
   var showLogout: Boolean = true
+  var sectionLabel: String? = null
 
   fun primaryAction(label: String, icon: String, onClick: Action) {
     primaryAction = PrimaryAction(label, icon, onClick)
@@ -67,7 +68,15 @@ class NavigationBuilder(private val id: String) {
   }
 
   internal fun build(): NavigationSpec =
-    NavigationSpec(id, primaryAction, groups.toList(), footer, showSyncStatus, showLogout)
+    NavigationSpec(
+      id,
+      primaryAction,
+      groups.toList(),
+      footer,
+      showSyncStatus,
+      showLogout,
+      sectionLabel,
+    )
 }
 
 fun navigationSpec(id: String, block: NavigationBuilder.() -> Unit): NavigationSpec =
