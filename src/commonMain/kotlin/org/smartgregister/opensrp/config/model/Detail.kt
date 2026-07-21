@@ -196,3 +196,23 @@ sealed interface Section {
 }
 
 @Serializable data class DetailSpec(val sections: List<Section>)
+
+/**
+ * The distinct child `state` names read by [sections]: [Section.ListSection.state],
+ * [Section.TimelineSection.state], and [Section.OrdersCardSection.ordersState]. Shared by the
+ * loader ([org.smartgregister.opensrp.app.data.ScreenDataSource.detail], which rev-includes each
+ * state's backing resource type) and the consumer
+ * (`org.smartgregister.opensrp.app.feature.detail.DetailScreen`'s `childRows`, which reads rows per
+ * state) so the two can never drift on which section types carry a child state.
+ */
+fun childStatesOf(sections: List<Section>): List<String> =
+  sections
+    .mapNotNull { section ->
+      when (section) {
+        is Section.ListSection -> section.state
+        is Section.TimelineSection -> section.state
+        is Section.OrdersCardSection -> section.ordersState
+        else -> null
+      }
+    }
+    .distinct()
