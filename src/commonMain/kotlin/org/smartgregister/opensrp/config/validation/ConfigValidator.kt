@@ -48,6 +48,15 @@ class ConfigValidator(private val catalog: Catalog) {
         list.sortOptions.forEach {
           checkParam(it.param, state, "$path.list.sortOption[${it.label}]", issues)
         }
+        list.stats?.forEach {
+          if (it.countOf !in screenIds) {
+            issues +=
+              ValidationIssue(
+                "$path.list.stats.tile[${it.label}]",
+                "countOf '${it.countOf}' is not a known screen",
+              )
+          }
+        }
         checkSearch(screen.search, state, "$path.search", issues)
       }
     }

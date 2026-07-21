@@ -75,6 +75,12 @@ data class ListSpec(
   val empty: EmptyState? = null,
   /** Optional floating action (e.g. launch a registration form). No `fab` → no FAB shown. */
   val fab: FabAction? = null,
+  /**
+   * Optional KPI stat-tile header rendered above the list/table (Figma `stats`, node `27955:186`
+   * Lab Queue / `27959:348` Arrivals), reusing the same [StatTile] tiles as
+   * [Section.StatTileRowSection]. `null` renders no header, unchanged from today.
+   */
+  val stats: List<StatTile>? = null,
 )
 
 @Serializable data class FabAction(val label: String, val icon: String, val onClick: Action)
