@@ -90,4 +90,10 @@ data class ScreenSpec(
   val detail: DetailSpec? = null,
   /** App-bar overflow (toolbar) menu, available on both the list and detail of this screen. */
   val toolbarMenu: List<MenuEntry>? = null,
+  /**
+   * Opt-in hint for the shell: at expanded width, render this screen's list+detail as a 3-column
+   * consultation arrangement (list | detail | supporting) instead of the default 2-pane
+   * list-detail. Screens that leave this `false` keep today's arrangement unchanged.
+   */
+  val threePane: Boolean = false,
 )

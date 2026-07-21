@@ -133,6 +133,7 @@ class ScreenBuilder(private val id: String) {
   var title: String? = null
   var state: String? = null
   var pivot: String? = null
+  var threePane: Boolean = false
   private var search: SearchSpec = SearchSpec()
   private var list: ListSpec? = null
   private var detail: DetailSpec? = null
@@ -158,6 +159,7 @@ class ScreenBuilder(private val id: String) {
       search = search,
       list = list,
       detail = detail,
+      threePane = threePane,
     )
 }
 
