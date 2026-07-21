@@ -94,6 +94,13 @@ data class ScreenSpec(
   val search: SearchSpec = SearchSpec(),
   val list: ListSpec? = null,
   val detail: DetailSpec? = null,
+  /**
+   * Sections for the right/supporting pane of a [threePane] arrangement (e.g. "This visit": vitals
+   * + diagnosis + place-orders), distinct from [detail]'s main content. `null` keeps today's
+   * behavior — the shell falls back to duplicating [detail] in the supporting pane. On compact or
+   * list-detail arrangements these sections are appended after [detail]'s so nothing is lost.
+   */
+  val supporting: DetailSpec? = null,
   /** App-bar overflow (toolbar) menu, available on both the list and detail of this screen. */
   val toolbarMenu: List<MenuEntry>? = null,
   /**

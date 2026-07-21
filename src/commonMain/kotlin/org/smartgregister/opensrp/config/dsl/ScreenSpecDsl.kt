@@ -137,6 +137,7 @@ class ScreenBuilder(private val id: String) {
   private var search: SearchSpec = SearchSpec()
   private var list: ListSpec? = null
   private var detail: DetailSpec? = null
+  private var supporting: DetailSpec? = null
 
   fun search(block: SearchBuilder.() -> Unit) {
     search = SearchBuilder().apply(block).build()
@@ -150,6 +151,10 @@ class ScreenBuilder(private val id: String) {
     detail = DetailBuilder().apply(block).build()
   }
 
+  fun supporting(block: DetailBuilder.() -> Unit) {
+    supporting = DetailBuilder().apply(block).build()
+  }
+
   internal fun build(): ScreenSpec =
     ScreenSpec(
       id = id,
@@ -159,6 +164,7 @@ class ScreenBuilder(private val id: String) {
       search = search,
       list = list,
       detail = detail,
+      supporting = supporting,
       threePane = threePane,
     )
 }

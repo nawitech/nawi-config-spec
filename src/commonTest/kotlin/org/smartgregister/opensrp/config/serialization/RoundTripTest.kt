@@ -18,16 +18,20 @@ package org.smartgregister.opensrp.config.serialization
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.smartgregister.opensrp.config.model.Action
 import org.smartgregister.opensrp.config.model.CardSpec
 import org.smartgregister.opensrp.config.model.Criterion
+import org.smartgregister.opensrp.config.model.DetailSpec
 import org.smartgregister.opensrp.config.model.FieldRef
 import org.smartgregister.opensrp.config.model.Filter
 import org.smartgregister.opensrp.config.model.Leading
 import org.smartgregister.opensrp.config.model.ListSpec
 import org.smartgregister.opensrp.config.model.ScreenSpec
 import org.smartgregister.opensrp.config.model.SearchSpec
+import org.smartgregister.opensrp.config.model.Section
 import org.smartgregister.opensrp.config.model.Status
+import org.smartgregister.opensrp.config.model.TimelineItem
 
 class RoundTripTest {
   private val spec =
@@ -64,5 +68,44 @@ class RoundTripTest {
     assertContains(json, "\"type\": \"icon\"")
     assertContains(json, "\"type\": \"dot\"")
     assertContains(json, "\"type\": \"navigate\"")
+  }
+
+  @Test
+  fun screen_spec_without_supporting_parses_unchanged() {
+    val json = ConfigJson.encodeToString(ScreenSpec.serializer(), spec)
+    val decoded = ConfigJson.decodeFromString(ScreenSpec.serializer(), json)
+    assertNull(decoded.supporting)
+    assertEquals(spec, decoded)
+  }
+
+  @Test
+  fun supporting_detail_spec_round_trips_through_json() {
+    val withSupporting =
+      spec.copy(
+        detail =
+          DetailSpec(
+            sections =
+              listOf(
+                Section.SummaryCardSection(id = "summary", title = "Patient summary"),
+                Section.TimelineSection(
+                  id = "history",
+                  state = "CommunityHistory",
+                  item = TimelineItem(date = FieldRef("date"), text = FieldRef("text")),
+                ),
+              )
+          ),
+        supporting =
+          DetailSpec(
+            sections =
+              listOf(
+                Section.VitalsGridSection(id = "vitals", metrics = emptyList()),
+                Section.OrdersCardSection(id = "orders"),
+              )
+          ),
+      )
+    val json = ConfigJson.encodeToString(ScreenSpec.serializer(), withSupporting)
+    val decoded = ConfigJson.decodeFromString(ScreenSpec.serializer(), json)
+    assertEquals(withSupporting, decoded)
+    assertEquals(2, decoded.supporting?.sections?.size)
   }
 }
