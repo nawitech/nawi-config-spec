@@ -183,15 +183,30 @@ class ConfigValidator(private val catalog: Catalog) {
     if (name !in fields) issues += ValidationIssue(path, "unknown field '$name'")
   }
 
+  /**
+   * A search filter/sort/text param must resolve either as a DB pushdown search param or (for
+   * states that filter in-memory over their projected rows, e.g. the reception triage residual
+   * matcher) as a projected column of [state]. A state absent from both catalogs is already
+   * flagged by the caller as an unknown state, so params are left unchecked rather than piling on
+   * redundant noise. Catching the case where a param is in neither set closes the footgun where a
+   * field gets renamed and the filter silently starts matching nothing instead of failing loudly.
+   */
   private fun checkParam(
     param: String,
     state: String?,
     path: String,
     issues: MutableList<ValidationIssue>,
   ) {
-    val known = catalog.searchParams[state] ?: return
-    if (param !in known)
-      issues += ValidationIssue(path, "unknown search param '$param' for state '$state'")
+    if (state == null || (state !in catalog.searchParams && state !in catalog.states)) return
+    val known = catalog.searchParams[state].orEmpty()
+    val projected = catalog.states[state].orEmpty()
+    if (param !in known && param !in projected) {
+      issues +=
+        ValidationIssue(
+          path,
+          "search param '$param' is neither a known search param nor a projected column for state '$state'",
+        )
+    }
   }
 
   private fun checkLeading(
