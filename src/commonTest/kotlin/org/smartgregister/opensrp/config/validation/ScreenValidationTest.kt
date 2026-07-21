@@ -125,4 +125,42 @@ class ScreenValidationTest {
     val messages = issues.map { it.message }
     assertTrue(messages.any { it.contains("unknown field 'ghostField'") })
   }
+
+  @Test
+  fun search_filter_param_absent_from_both_search_params_and_projected_columns_is_flagged() {
+    val broken =
+      screenSpec("households") {
+        state = "HouseholdListItem"
+        search { filter("phoneNumber") { token("x") } }
+        list {
+          layout = "VerticalList"
+          card("RegisterCard") { title = field("name") }
+        }
+      }
+    val issues = validator.validateScreen(broken, screenIds = setOf("households"))
+    val messages = issues.map { it.message }
+    assertTrue(
+      messages.any {
+        it.contains(
+          "search param 'phoneNumber' is neither a known search param nor a projected column for state 'HouseholdListItem'"
+        )
+      }
+    )
+  }
+
+  @Test
+  fun search_filter_param_that_is_a_projected_column_but_not_a_search_param_is_not_flagged() {
+    val valid =
+      screenSpec("households") {
+        state = "HouseholdListItem"
+        search { filter("memberCount") { token("x") } }
+        list {
+          layout = "VerticalList"
+          card("RegisterCard") { title = field("name") }
+        }
+      }
+    val issues = validator.validateScreen(valid, screenIds = setOf("households"))
+    val messages = issues.map { it.message }
+    assertTrue(messages.none { it.contains("neither a known search param") })
+  }
 }
