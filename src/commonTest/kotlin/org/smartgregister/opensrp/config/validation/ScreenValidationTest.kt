@@ -88,4 +88,41 @@ class ScreenValidationTest {
     assertTrue(messages.none { it.contains("unknown search param") })
     assertTrue(messages.any { it.contains("navigate target 'noSuchScreen'") })
   }
+
+  private fun householdProfileWithSupporting(
+    supportingField: String,
+    detailField: String = "name",
+  ) =
+    screenSpec("householdProfile") {
+      pivot = "HouseholdListItem"
+      detail { fieldGrid("info", "Info", columns = 2) { field("Name", detailField) } }
+      supporting { fieldGrid("vitals", "Vitals", columns = 2) { field("Name", supportingField) } }
+    }
+
+  @Test
+  fun invalid_field_in_supporting_section_is_flagged() {
+    val broken = householdProfileWithSupporting(supportingField = "ghostField")
+    val issues =
+      validator.validateScreen(broken, screenIds = setOf("households", "householdProfile"))
+    val messages = issues.map { it.message }
+    assertTrue(messages.any { it.contains("unknown field 'ghostField'") })
+  }
+
+  @Test
+  fun valid_supporting_section_has_no_issues() {
+    val valid = householdProfileWithSupporting(supportingField = "village")
+    val issues =
+      validator.validateScreen(valid, screenIds = setOf("households", "householdProfile"))
+    assertEquals(emptyList(), issues)
+  }
+
+  @Test
+  fun invalid_field_in_detail_section_is_still_flagged() {
+    val broken =
+      householdProfileWithSupporting(supportingField = "village", detailField = "ghostField")
+    val issues =
+      validator.validateScreen(broken, screenIds = setOf("households", "householdProfile"))
+    val messages = issues.map { it.message }
+    assertTrue(messages.any { it.contains("unknown field 'ghostField'") })
+  }
 }

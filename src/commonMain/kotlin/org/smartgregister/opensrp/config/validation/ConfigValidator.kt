@@ -70,12 +70,23 @@ class ConfigValidator(private val catalog: Catalog) {
           issues += ValidationIssue(path, "unknown pivot state '$pivot'")
         checkSearch(screen.search, pivot, "$path.search", issues)
         val pivotFields = catalog.states[pivot].orEmpty()
-        detail.sections.forEach {
-          checkSection(it, pivotFields, screenIds, "$path.detail[${it.id}]", issues)
+        checkSections(detail.sections, pivotFields, screenIds, "$path.detail", issues)
+        screen.supporting?.let { supporting ->
+          checkSections(supporting.sections, pivotFields, screenIds, "$path.supporting", issues)
         }
       }
     }
     return issues
+  }
+
+  private fun checkSections(
+    sections: List<Section>,
+    pivotFields: Set<String>,
+    screenIds: Set<String>,
+    path: String,
+    issues: MutableList<ValidationIssue>,
+  ) {
+    sections.forEach { checkSection(it, pivotFields, screenIds, "$path[${it.id}]", issues) }
   }
 
   fun validate(bundle: ConfigBundle): List<ValidationIssue> {
