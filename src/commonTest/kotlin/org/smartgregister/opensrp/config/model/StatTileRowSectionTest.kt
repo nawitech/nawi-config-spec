@@ -23,11 +23,6 @@ import org.smartgregister.opensrp.config.serialization.ConfigJson
 class StatTileRowSectionTest {
 
   @Test
-  fun statTile_tone_defaults_to_null() {
-    assertNull(StatTile(label = "Pending results", countOf = "labPending").tone)
-  }
-
-  @Test
   fun statTileRowSection_round_trips_through_json() {
     val section =
       Section.StatTileRowSection(

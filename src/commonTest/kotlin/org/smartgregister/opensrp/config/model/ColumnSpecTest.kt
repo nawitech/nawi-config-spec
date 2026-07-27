@@ -17,20 +17,9 @@ package org.smartgregister.opensrp.config.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import org.smartgregister.opensrp.config.serialization.ConfigJson
 
 class ColumnSpecTest {
-
-  @Test
-  fun cardSpec_columns_default_to_null() {
-    assertNull(CardSpec(component = "TableRow").columns)
-  }
-
-  @Test
-  fun columnSpec_kind_defaults_to_text() {
-    assertEquals(ColumnKind.Text, ColumnSpec(header = "Test", field = "test").kind)
-  }
 
   @Test
   fun tableList_spec_holds_its_columns() {

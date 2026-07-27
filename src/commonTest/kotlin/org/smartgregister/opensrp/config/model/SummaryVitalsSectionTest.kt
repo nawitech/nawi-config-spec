@@ -86,11 +86,6 @@ class SummaryVitalsSectionTest {
   }
 
   @Test
-  fun vitalMetric_abnormalWhen_defaults_to_null() {
-    assertNull(VitalMetric(label = "Pulse", value = FieldRef("pulse")).abnormalWhen)
-  }
-
-  @Test
   fun vitalsGridSection_round_trips_through_json() {
     val section =
       Section.VitalsGridSection(

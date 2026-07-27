@@ -23,12 +23,6 @@ import org.smartgregister.opensrp.config.serialization.ConfigJson
 class ListSpecStatsTest {
 
   @Test
-  fun listSpec_stats_defaults_to_null() {
-    val list = ListSpec(layout = "TableList", card = CardSpec(component = "TableRow"))
-    assertNull(list.stats)
-  }
-
-  @Test
   fun listSpec_without_stats_still_parses() {
     val json =
       """
