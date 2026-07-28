@@ -50,7 +50,7 @@ data class NavigationSpec(
   val showLogout: Boolean = true,
   /**
    * Uppercase role/station label shown above the drawer groups (e.g. "Lab station",
-   * "Pharmacy"). Declared per profile so each role (Arc C) can override the drawer header
+   * "Pharmacy"). Declared per profile so each role can override the drawer header
    * without touching app code; falls back to [org.smartgregister.opensrp.config.model.ProfileSource.role]
    * when unset.
    */

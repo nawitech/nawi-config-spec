@@ -76,9 +76,8 @@ data class ListSpec(
   /** Optional floating action (e.g. launch a registration form). No `fab` → no FAB shown. */
   val fab: FabAction? = null,
   /**
-   * Optional KPI stat-tile header rendered above the list/table (Figma `stats`, node `27955:186`
-   * Lab Queue / `27959:348` Arrivals), reusing the same [StatTile] tiles as
-   * [Section.StatTileRowSection]. `null` renders no header, unchanged from today.
+   * Optional KPI stat-tile header rendered above the list/table, reusing the same [StatTile] tiles as
+   * [Section.StatTileRowSection]. `null` renders no header.
    */
   val stats: List<StatTile>? = null,
 )
@@ -96,8 +95,8 @@ data class ScreenSpec(
   val detail: DetailSpec? = null,
   /**
    * Sections for the right/supporting pane of a [threePane] arrangement (e.g. "This visit": vitals
-   * + diagnosis + place-orders), distinct from [detail]'s main content. `null` keeps today's
-   * behavior — the shell falls back to duplicating [detail] in the supporting pane. On compact or
+   * + diagnosis + place-orders), distinct from [detail]'s main content. `null` makes the shell fall back to duplicating [detail] in
+   * the supporting pane. On compact or
    * list-detail arrangements these sections are appended after [detail]'s so nothing is lost.
    */
   val supporting: DetailSpec? = null,
@@ -106,7 +105,7 @@ data class ScreenSpec(
   /**
    * Opt-in hint for the shell: at expanded width, render this screen's list+detail as a 3-column
    * consultation arrangement (list | detail | supporting) instead of the default 2-pane
-   * list-detail. Screens that leave this `false` keep today's arrangement unchanged.
+   * list-detail.
    */
   val threePane: Boolean = false,
 )

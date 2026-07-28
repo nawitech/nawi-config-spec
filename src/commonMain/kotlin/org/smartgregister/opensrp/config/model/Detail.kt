@@ -120,8 +120,7 @@ sealed interface Section {
 
   /**
    * Patient/entity summary card: a bound [name] with toned [chips] beside it, a joined [subtitle]
-   * line, and a `label: value` [facts] grid below a divider (Figma `Patient summary`, node
-   * `27952:101`).
+   * line, and a `label: value` [facts] grid below a divider.
    */
   @Serializable
   @SerialName("summaryCard")
@@ -135,7 +134,7 @@ sealed interface Section {
   ) : Section
 
   /**
-   * Row of labelled vitals cells (Figma `Vitals`, node `27953:104`), [columns]-wide, each metric
+   * Row of labelled vitals cells, [columns]-wide, each metric
    * rendered in a critical tone when its bound value matches [VitalMetric.abnormalWhen].
    */
   @Serializable
@@ -148,8 +147,7 @@ sealed interface Section {
   ) : Section
 
   /**
-   * Dated event list from a child [state], each row bound to [item] (Figma `Community history`,
-   * node `27952:117`), with an optional [title] and a "Shared record"-style [badge] chip.
+   * Dated event list from a child [state], each row bound to [item], with an optional [title] and a "Shared record"-style [badge] chip.
    */
   @Serializable
   @SerialName("timeline")
@@ -162,7 +160,7 @@ sealed interface Section {
   ) : Section
 
   /**
-   * Place-orders card (Figma `Place orders`, node `27953:128`): [actions] launch new orders (e.g.
+   * Place-orders card: [actions] launch new orders (e.g.
    * `place-lab-order`, `place-medication-order`, `referral`), and an optional "Orders this visit"
    * list from a child [ordersState] renders each row via [ordersItem]. A `null` [ordersState] shows
    * only the action buttons.
