@@ -38,4 +38,32 @@ class VisitsTasksSectionTest {
     val decoded = ConfigJson.decodeFromString(Section.serializer(), json)
     assertEquals(section, decoded)
   }
+
+  @Test
+  fun section_showWhen_defaults_to_null_and_round_trips() {
+    assertEquals(null, Section.StatRowSection(id = "s", stats = emptyList()).showWhen)
+    val section =
+      Section.VisitsTasksSection(id = "vt", showWhen = "Patient.birthDate > (today() - 5 years)")
+    val decoded =
+      ConfigJson.decodeFromString(
+        Section.serializer(),
+        ConfigJson.encodeToString(Section.serializer(), section),
+      )
+    assertEquals(section, decoded)
+    assertEquals("Patient.birthDate > (today() - 5 years)", decoded.showWhen)
+  }
+
+  @Test
+  fun action_item_showWhen_defaults_to_null_and_round_trips() {
+    assertEquals(null, ActionItem(label = "Go", icon = "add", onClick = Action.Invoke("go")).showWhen)
+    val item =
+      ActionItem(label = "Enrol", icon = "add", onClick = Action.Invoke("enrol"), showWhen = "%role = 'chw'")
+    val decoded =
+      ConfigJson.decodeFromString(
+        ActionItem.serializer(),
+        ConfigJson.encodeToString(ActionItem.serializer(), item),
+      )
+    assertEquals(item, decoded)
+    assertEquals("%role = 'chw'", decoded.showWhen)
+  }
 }

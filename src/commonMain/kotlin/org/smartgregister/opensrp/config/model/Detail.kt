@@ -18,7 +18,13 @@ package org.smartgregister.opensrp.config.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-@Serializable data class ActionItem(val label: String, val icon: String, val onClick: Action)
+@Serializable
+data class ActionItem(
+  val label: String,
+  val icon: String,
+  val onClick: Action,
+  val showWhen: String? = null,
+)
 
 /**
  * One row of a configurable menu (overflow "More" or a screen toolbar). An [Item] may carry an
@@ -80,6 +86,10 @@ data class ItemSpec(
 @Serializable
 sealed interface Section {
   val id: String
+
+  /** FHIRPath condition gating this section's visibility; `null` = always shown. */
+  val showWhen: String?
+    get() = null
 
   @Serializable
   @SerialName("header")
@@ -189,8 +199,11 @@ sealed interface Section {
 
   @Serializable
   @SerialName("visitsTasks")
-  data class VisitsTasksSection(override val id: String, val title: String = "Visits & tasks") :
-    Section
+  data class VisitsTasksSection(
+    override val id: String,
+    val title: String = "Visits & tasks",
+    override val showWhen: String? = null,
+  ) : Section
 }
 
 @Serializable data class DetailSpec(val sections: List<Section>)
