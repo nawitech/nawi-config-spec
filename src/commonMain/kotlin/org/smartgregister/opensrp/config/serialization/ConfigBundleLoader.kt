@@ -15,8 +15,42 @@
  */
 package org.smartgregister.opensrp.config.serialization
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.smartgregister.opensrp.config.model.ConfigBundle
 
 /** Decodes a [ConfigBundle] from a JSON string produced by the config-codegen Gradle plugin. */
 fun loadConfigBundle(json: String): ConfigBundle =
   ConfigJson.decodeFromString(ConfigBundle.serializer(), json)
+
+/** The keys whose text a worker reads; identifiers and field names never sit under these. */
+private val TRANSLATABLE =
+  setOf("label", "title", "message", "header", "text", "pinMessage", "badge")
+
+/**
+ * The bundle with every label and title in [language], where its translations say how. Text with no
+ * translation stays as written, so a partly translated deployment still shows every screen.
+ */
+fun loadConfigBundle(json: String, language: String?): ConfigBundle {
+  val bundle = ConfigJson.parseToJsonElement(json).jsonObject
+  val words =
+    language?.let { bundle["translations"]?.jsonObject?.get(it)?.jsonObject }
+      ?: return ConfigJson.decodeFromJsonElement(ConfigBundle.serializer(), bundle)
+  fun translate(element: JsonElement, key: String?): JsonElement =
+    when (element) {
+      is JsonObject ->
+        JsonObject(element.mapValues { (k, v) -> if (k == "translations") v else translate(v, k) })
+      is JsonArray -> JsonArray(element.map { translate(it, key) })
+      is JsonPrimitive ->
+        if (element.isString && key in TRANSLATABLE) {
+          words[element.content]?.jsonPrimitive?.takeIf { it.isString } ?: element
+        } else {
+          element
+        }
+    }
+  return ConfigJson.decodeFromJsonElement(ConfigBundle.serializer(), translate(bundle, null))
+}

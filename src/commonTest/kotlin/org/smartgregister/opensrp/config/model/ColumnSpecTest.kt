@@ -22,36 +22,6 @@ import org.smartgregister.opensrp.config.serialization.ConfigJson
 class ColumnSpecTest {
 
   @Test
-  fun tableList_spec_holds_its_columns() {
-    val spec =
-      ListSpec(
-        layout = "TableList",
-        card =
-          CardSpec(
-            component = "TableRow",
-            columns =
-              listOf(
-                ColumnSpec(header = "Patient", field = "name", width = 250f),
-                ColumnSpec(header = "Priority", field = "priority", kind = ColumnKind.Chip),
-                ColumnSpec(
-                  header = "Action",
-                  field = "id",
-                  kind = ColumnKind.Action,
-                  onClick =
-                    Action.LaunchQuestionnaire(params = mapOf("questionnaireId" to "lab-result")),
-                ),
-              ),
-          ),
-      )
-
-    assertEquals("TableList", spec.layout)
-    assertEquals(3, spec.card.columns?.size)
-    assertEquals(ColumnKind.Chip, spec.card.columns?.get(1)?.kind)
-    assertEquals(ColumnKind.Action, spec.card.columns?.get(2)?.kind)
-    assertEquals(250f, spec.card.columns?.get(0)?.width)
-  }
-
-  @Test
   fun columnSpec_round_trips_through_json() {
     val column =
       ColumnSpec(

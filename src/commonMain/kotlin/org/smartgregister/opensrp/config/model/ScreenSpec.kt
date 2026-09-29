@@ -21,6 +21,10 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class EmptyState(val title: String)
 
+/**
+ * A list/table row template with bound [leading]/[title]/[subtitle]/[status] and an [onClick].
+ * [columns] defines cells for `layout = "TableList"` and is unused by the default card layouts.
+ */
 @Serializable
 data class CardSpec(
   val component: String,
@@ -29,7 +33,6 @@ data class CardSpec(
   val subtitle: List<FieldRef> = emptyList(),
   val status: Status? = null,
   val onClick: Action? = null,
-  /** Column definitions for `layout = "TableList"`; unused by the default card layouts. */
   val columns: List<ColumnSpec>? = null,
 )
 
@@ -40,15 +43,10 @@ enum class ColumnKind {
 }
 
 /**
- * One column of a `TableList` (see [ListSpec.layout]).
- *
- * @param header column heading text.
- * @param field state-row field read for [ColumnKind.Text]/[ColumnKind.Chip] cells; ignored for
- *   [ColumnKind.Action].
- * @param width fixed column width in dp; `null` lets the column fill remaining space.
- * @param kind cell rendering: plain text, a toned [org.smartgregister.opensrp.config.model.Status]
- *   like chip, or an action button.
- * @param onClick required for [ColumnKind.Action] columns; the button's tap action.
+ * One column of a `TableList` (see [ListSpec.layout]). [field] is the state-row field read for
+ * [ColumnKind.Text]/[ColumnKind.Chip] cells and ignored for [ColumnKind.Action]; [width] is a fixed
+ * dp width, `null` fills remaining space; [kind] selects the cell rendering; [onClick] is required
+ * for [ColumnKind.Action] columns; [labels] maps a coded value to the text shown for it.
  */
 @Serializable
 data class ColumnSpec(
@@ -57,6 +55,7 @@ data class ColumnSpec(
   val width: Float? = null,
   val kind: ColumnKind = ColumnKind.Text,
   val onClick: Action? = null,
+  val labels: Map<String, String> = emptyMap(),
 )
 
 enum class PagingMode {
@@ -66,6 +65,11 @@ enum class PagingMode {
 
 @Serializable data class PagingSpec(val mode: PagingMode = PagingMode.INFINITE_SCROLL)
 
+/**
+ * A screen's list/table view. [fab] is an optional floating action, `null` shows no FAB; [stats] is
+ * an optional KPI stat-tile header rendered above the list, reusing the [StatTile] tiles of
+ * [Section.StatTileRowSection], `null` renders no header.
+ */
 @Serializable
 data class ListSpec(
   val layout: String,
@@ -73,39 +77,64 @@ data class ListSpec(
   val paging: PagingSpec = PagingSpec(),
   val sortOptions: List<SortOption> = emptyList(),
   val empty: EmptyState? = null,
-  /** Optional floating action (e.g. launch a registration form). No `fab` → no FAB shown. */
   val fab: FabAction? = null,
-  /**
-   * Optional KPI stat-tile header rendered above the list/table, reusing the same [StatTile] tiles as
-   * [Section.StatTileRowSection]. `null` renders no header.
-   */
   val stats: List<StatTile>? = null,
 )
 
 @Serializable data class FabAction(val label: String, val icon: String, val onClick: Action)
 
+/**
+ * Where a screen's rows come from when they are not a database query over a [ScreenSpec.state].
+ * [fields] are the columns each row carries, for cards and sections to bind. A source with a [key]
+ * can back a detail screen too: the row whose [key] field equals the navigated id is its pivot.
+ */
+@Serializable
+enum class ScreenSource(val fields: Set<String>, val key: String? = null) {
+  /** Every active client's due and overdue work, computed from their plans and open orders. */
+  VisitTasks(setOf("personId", "clientName", "task", "status", "severity", "dueDate")),
+
+  /**
+   * Each commodity's balance and restock history, derived from the stock counts and adjustments.
+   */
+  StockBalances(
+    setOf(
+      "commodityCode",
+      "commodityName",
+      "unit",
+      "balance",
+      "lastCountDate",
+      "lastRestockDate",
+      "lastRestockQuantity",
+      "balanceAfterRestock",
+      "consumedSinceRestock",
+    ),
+    key = "commodityCode",
+  ),
+}
+
+/**
+ * One screen definition. [supporting] holds sections for the right/supporting pane of a [threePane]
+ * arrangement, distinct from [detail]'s main content; `null` falls back to duplicating [detail]
+ * there, and on compact or list-detail arrangements these sections are appended after [detail]'s.
+ * [toolbarMenu] is the app-bar overflow menu shown on both list and detail. [threePane] opts the
+ * screen into a `list | detail | supporting` arrangement at expanded width.
+ */
 @Serializable
 data class ScreenSpec(
   val id: String,
   val title: String? = null,
   val state: String? = null,
+  val source: ScreenSource? = null,
   val pivot: String? = null,
   val search: SearchSpec = SearchSpec(),
   val list: ListSpec? = null,
   val detail: DetailSpec? = null,
-  /**
-   * Sections for the right/supporting pane of a [threePane] arrangement (e.g. "This visit": vitals
-   * + diagnosis + place-orders), distinct from [detail]'s main content. `null` makes the shell fall back to duplicating [detail] in
-   * the supporting pane. On compact or
-   * list-detail arrangements these sections are appended after [detail]'s so nothing is lost.
-   */
   val supporting: DetailSpec? = null,
-  /** App-bar overflow (toolbar) menu, available on both the list and detail of this screen. */
   val toolbarMenu: List<MenuEntry>? = null,
-  /**
-   * Opt-in hint for the shell: at expanded width, render this screen's list+detail as a 3-column
-   * consultation arrangement (list | detail | supporting) instead of the default 2-pane
-   * list-detail.
-   */
   val threePane: Boolean = false,
+  /**
+   * When set, this screen is a reporting dashboard (KPI tiles + charts) rather than a list/detail
+   * register. The shell renders it with womblot visuals fed by the named reports.
+   */
+  val dashboard: DashboardSpec? = null,
 )

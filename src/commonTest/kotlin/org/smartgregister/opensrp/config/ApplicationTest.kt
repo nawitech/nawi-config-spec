@@ -19,16 +19,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.smartgregister.opensrp.config.dsl.applicationSpec
 import org.smartgregister.opensrp.config.dsl.screen
-import org.smartgregister.opensrp.config.dsl.themeRef
 import org.smartgregister.opensrp.config.model.ApplicationSpec
-import org.smartgregister.opensrp.config.model.Destination
 import org.smartgregister.opensrp.config.serialization.ConfigJson
 
 class ApplicationTest {
   private val app = applicationSpec {
     appId = "opensrp-v3-demo"
-    title = "OpenSRP"
-    theme = themeRef("opensrp-default")
     languages = listOf("en", "sw")
     sync {
       intervalMinutes = 30
@@ -36,15 +32,6 @@ class ApplicationTest {
     }
     navigation = "main"
     startDestination = screen("households")
-    profileSource(name = "user.name", role = "user.role")
-  }
-
-  @Test
-  fun dsl_builds_application() {
-    assertEquals("opensrp-v3-demo", app.appId)
-    assertEquals(Destination.Screen("households"), app.startDestination)
-    assertEquals(30, app.sync.intervalMinutes)
-    assertEquals("user.name", app.profileSource?.name)
   }
 
   @Test

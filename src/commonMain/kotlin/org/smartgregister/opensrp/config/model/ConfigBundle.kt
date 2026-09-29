@@ -16,10 +16,19 @@
 package org.smartgregister.opensrp.config.model
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class ConfigBundle(
   val application: ApplicationSpec? = null,
   val navigation: List<NavigationSpec> = emptyList(),
   val screens: List<ScreenSpec> = emptyList(),
+  /** Per language, the English text of a label or title mapped to its translation. */
+  val translations: Map<String, Map<String, String>> = emptyMap(),
+  /**
+   * Raw womblot `ReportDefinition` objects (the reporting "cube": dimensions × measures over a
+   * ViewJoinMap state). Kept as [JsonObject] so this config model stays decoupled from womblot; the
+   * app layer deserializes each into a `io.ellykits.womblot.model.ReportDefinition`.
+   */
+  val reports: List<JsonObject> = emptyList(),
 )

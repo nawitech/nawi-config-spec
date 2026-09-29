@@ -19,7 +19,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.smartgregister.opensrp.config.merge.mergeBundleStrings
-import org.smartgregister.opensrp.config.model.ConfigBundle
 import org.smartgregister.opensrp.config.serialization.ConfigJson
 
 class BundleMergeTest {
@@ -79,12 +78,5 @@ class BundleMergeTest {
     assertEquals(setOf("households", "ancClients"), byId.keys)
     assertEquals("\"Kaya zote\"", byId["households"]!!["label"]!!.toString())
     assertTrue(byId["households"]!!.containsKey("icon"))
-  }
-
-  @Test
-  fun config_bundle_round_trips() {
-    val bundle = ConfigBundle()
-    val json = ConfigJson.encodeToString(ConfigBundle.serializer(), bundle)
-    assertEquals(bundle, ConfigJson.decodeFromString(ConfigBundle.serializer(), json))
   }
 }

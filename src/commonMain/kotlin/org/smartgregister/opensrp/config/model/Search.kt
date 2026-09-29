@@ -86,4 +86,10 @@ data class SearchSpec(
   val sort: Sort? = null,
   val pageSize: Int? = null,
   val text: TextSearch? = null,
+  /**
+   * Declares that [filters] fully cover the view's `where`, letting a register's badge be counted
+   * in the database instead of projecting every row. Set it only when the two genuinely agree; a
+   * `where` the filters do not express would make the badge overcount.
+   */
+  val countInDatabase: Boolean = false,
 )

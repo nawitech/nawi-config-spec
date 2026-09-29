@@ -17,10 +17,7 @@ package org.smartgregister.opensrp.config.dsl
 
 import org.smartgregister.opensrp.config.model.ApplicationSpec
 import org.smartgregister.opensrp.config.model.Destination
-import org.smartgregister.opensrp.config.model.ProfileSource
 import org.smartgregister.opensrp.config.model.SyncSpec
-
-fun themeRef(id: String): String = id
 
 @ConfigDsl
 class SyncBuilder {
@@ -33,33 +30,23 @@ class SyncBuilder {
 @ConfigDsl
 class ApplicationBuilder {
   var appId: String = ""
-  var title: String = ""
-  var theme: String = ""
   var languages: List<String> = emptyList()
   var navigation: String = ""
   var startDestination: Destination? = null
   private var sync: SyncSpec = SyncSpec(30)
-  private var profileSource: ProfileSource? = null
 
   fun sync(block: SyncBuilder.() -> Unit) {
     sync = SyncBuilder().apply(block).build()
   }
 
-  fun profileSource(name: String, role: String) {
-    profileSource = ProfileSource(name, role)
-  }
-
   internal fun build(): ApplicationSpec =
     ApplicationSpec(
       appId = appId,
-      title = title,
-      theme = theme,
       languages = languages,
       sync = sync,
       navigation = navigation,
       startDestination =
         requireNotNull(startDestination) { "applicationSpec requires startDestination" },
-      profileSource = profileSource,
     )
 }
 

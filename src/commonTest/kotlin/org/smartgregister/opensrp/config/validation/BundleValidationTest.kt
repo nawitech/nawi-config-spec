@@ -18,6 +18,8 @@ package org.smartgregister.opensrp.config.validation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.smartgregister.opensrp.config.dsl.action
 import org.smartgregister.opensrp.config.dsl.applicationSpec
 import org.smartgregister.opensrp.config.dsl.countOf
@@ -25,8 +27,13 @@ import org.smartgregister.opensrp.config.dsl.field
 import org.smartgregister.opensrp.config.dsl.navigationSpec
 import org.smartgregister.opensrp.config.dsl.screen
 import org.smartgregister.opensrp.config.dsl.screenSpec
-import org.smartgregister.opensrp.config.dsl.themeRef
 import org.smartgregister.opensrp.config.model.ConfigBundle
+import org.smartgregister.opensrp.config.model.DashboardSpec
+import org.smartgregister.opensrp.config.model.KpiTile
+import org.smartgregister.opensrp.config.model.ScopeClass
+import org.smartgregister.opensrp.config.model.ScreenSpec
+import org.smartgregister.opensrp.config.model.SyncResource
+import org.smartgregister.opensrp.config.model.SyncSpec
 
 class BundleValidationTest {
   private val catalog =
@@ -54,8 +61,6 @@ class BundleValidationTest {
         application =
           applicationSpec {
             appId = "demo"
-            title = "OpenSRP"
-            theme = themeRef("t")
             sync { intervalMinutes = 30 }
             navigation = "main"
             startDestination = screen("households")
@@ -86,8 +91,6 @@ class BundleValidationTest {
         application =
           applicationSpec {
             appId = "demo"
-            title = "OpenSRP"
-            theme = themeRef("t")
             sync { intervalMinutes = 30 }
             navigation = "ghostNav"
             startDestination = screen("nowhere")
@@ -121,6 +124,72 @@ class BundleValidationTest {
     val bundle = ConfigBundle(screens = listOf(households(), households()))
     assertTrue(
       validator.validate(bundle).any { it.message.contains("duplicate screen id 'households'") }
+    )
+  }
+
+  @Test
+  fun reportsNameKnownStatesOrRegistersAndDashboardsNameKnownReports() {
+    val reports =
+      listOf(
+        buildJsonObject {
+          put("name", "householdsTotal")
+          put("source", "HouseholdListItem")
+        },
+        buildJsonObject {
+          put("name", "householdsRegistered")
+          put("source", "households")
+        },
+        buildJsonObject {
+          put("name", "womenTotal")
+          put("source", "WomenSummaryState")
+        },
+      )
+    val dashboard =
+      ScreenSpec(
+        id = "reports",
+        dashboard =
+          DashboardSpec(
+            kpis =
+              listOf(
+                KpiTile(report = "householdsTotal", measure = "count", label = "Households"),
+                KpiTile(report = "ancTotal", measure = "count", label = "ANC"),
+              )
+          ),
+      )
+    val issues =
+      validator.validateReports(
+        ConfigBundle(
+          screens = listOf(dashboard, ScreenSpec(id = "households", state = "HouseholdListItem")),
+          reports = reports,
+        )
+      )
+    assertEquals(
+      listOf("unknown state or register 'WomenSummaryState'", "unknown report 'ancTotal'"),
+      issues.map { it.message },
+    )
+  }
+
+  @Test
+  fun scopedSyncEntriesMustNameTheirParam() {
+    val sync =
+      SyncSpec(
+        intervalMinutes = 30,
+        resources =
+          listOf(
+            SyncResource("QuestionnaireResponse", ScopeClass.Compartment, "patient.organization"),
+            SyncResource("QuestionnaireResponse", ScopeClass.OwnedReference, "author"),
+            SyncResource("Observation", ScopeClass.Compartment),
+            SyncResource("Practitioner", ScopeClass.Wholesale),
+            SyncResource("QuestionnaireResponse", ScopeClass.OwnedReference, "author"),
+          ),
+      )
+
+    assertEquals(
+      listOf(
+        "Observation (Compartment) names no scopeParam",
+        "QuestionnaireResponse is declared twice with scopeParam 'author'",
+      ),
+      validator.validateSyncResources(sync, "sync").map { it.message },
     )
   }
 }

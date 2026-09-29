@@ -18,7 +18,8 @@ package org.smartgregister.opensrp.config.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-@Serializable data class FieldRef(val field: String)
+/** [labels] maps a coded value to the text shown for it, e.g. `female` to `Female`. */
+@Serializable data class FieldRef(val field: String, val labels: Map<String, String> = emptyMap())
 
 @Serializable
 sealed interface Leading {
@@ -33,9 +34,18 @@ sealed interface Status {
 
   @Serializable @SerialName("countBadge") data class CountBadge(val field: String) : Status
 
+  /** [toneField] names a row field whose value picks the tone, e.g. a task's severity. */
   @Serializable
   @SerialName("label")
-  data class Label(val field: String, val text: String, val tone: String? = null) : Status
+  data class Label(
+    val field: String,
+    val text: String,
+    val tone: String? = null,
+    val toneField: String? = null,
+  ) : Status
+
+  /** The [field]'s text as a tag beside the row's title; nothing when the field is empty. */
+  @Serializable @SerialName("tag") data class Tag(val field: String) : Status
 }
 
 @Serializable
@@ -58,7 +68,12 @@ sealed interface Action {
 
   @Serializable
   @SerialName("invoke")
-  data class Invoke(val name: String, val arg: FieldRef? = null) : Action
+  data class Invoke(
+    val name: String,
+    val arg: FieldRef? = null,
+    /** [arg] read against the row or entity in hand, mirroring [Navigate.resolvedId]. */
+    val resolvedArg: String? = null,
+  ) : Action
 
   /**
    * Carries a flexible [params] bag (e.g. `questionnaireId`, `subjectId`, `mode`) so new keys can
@@ -83,5 +98,18 @@ sealed interface Action {
 
     val encounterId: String?
       get() = params["encounterId"]
+
+    /**
+     * Opens the form that registered the subject, prefilled from its saved response, to edit it.
+     */
+    val reopen: Boolean
+      get() = params["reopen"] == "true"
+
+    /**
+     * A saved response to open, naming the row field that carries its id or the `"Type/id"` record
+     * that names it; its form is its own.
+     */
+    val responseId: String?
+      get() = params["responseId"]
   }
 }

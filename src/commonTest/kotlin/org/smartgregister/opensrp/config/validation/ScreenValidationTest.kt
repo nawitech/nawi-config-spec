@@ -28,8 +28,12 @@ import org.smartgregister.opensrp.config.model.Action
 import org.smartgregister.opensrp.config.model.CardSpec
 import org.smartgregister.opensrp.config.model.ColumnKind
 import org.smartgregister.opensrp.config.model.ColumnSpec
+import org.smartgregister.opensrp.config.model.DetailSpec
+import org.smartgregister.opensrp.config.model.GridField
 import org.smartgregister.opensrp.config.model.ListSpec
+import org.smartgregister.opensrp.config.model.ScreenSource
 import org.smartgregister.opensrp.config.model.ScreenSpec
+import org.smartgregister.opensrp.config.model.Section
 
 class ScreenValidationTest {
   private val catalog =
@@ -39,7 +43,15 @@ class ScreenValidationTest {
           "HouseholdListItem" to
             setOf("name", "village", "identifier", "memberCount", "taskStatus", "householdId"),
           "LabWorklistState" to
-            setOf("patientName", "test", "orderedOn", "orderId", "orderRef", "patientRef", "patientId"),
+            setOf(
+              "patientName",
+              "test",
+              "orderedOn",
+              "orderId",
+              "orderRef",
+              "patientRef",
+              "patientId",
+            ),
         ),
       viewTypes = setOf("VerticalList", "RegisterCard", "TableList", "TableRow"),
       searchParams =
@@ -96,6 +108,63 @@ class ScreenValidationTest {
     val issues =
       validator.validateScreen(households(), screenIds = setOf("households", "householdProfile"))
     assertEquals(emptyList(), issues)
+  }
+
+  @Test
+  fun a_screen_with_a_source_binds_that_source_s_fields_instead_of_a_state() {
+    fun tasks(title: String) =
+      ScreenSpec(
+        id = "tasks",
+        source = ScreenSource.VisitTasks,
+        list =
+          ListSpec(
+            layout = "VerticalList",
+            card =
+              CardSpec(
+                component = "RegisterCard",
+                title = field(title),
+                onClick = navigate("tasks", id = field("personId")),
+              ),
+          ),
+      )
+
+    assertEquals(emptyList(), validator.validateScreen(tasks("task"), screenIds = setOf("tasks")))
+    assertEquals(
+      listOf("unknown field 'orderedOn'"),
+      validator.validateScreen(tasks("orderedOn"), screenIds = setOf("tasks")).map { it.message },
+    )
+  }
+
+  @Test
+  fun a_detail_screen_backed_by_a_keyed_source_binds_its_fields() {
+    fun profile(source: ScreenSource, field: String) =
+      ScreenSpec(
+        id = "profile",
+        source = source,
+        detail =
+          DetailSpec(
+            listOf(
+              Section.FieldGridSection("stock", "Stock", 1, listOf(GridField("Balance", field)))
+            )
+          ),
+      )
+
+    assertEquals(
+      emptyList(),
+      validator.validateScreen(profile(ScreenSource.StockBalances, "balance"), setOf("profile")),
+    )
+    assertEquals(
+      listOf("unknown field 'dose'"),
+      validator.validateScreen(profile(ScreenSource.StockBalances, "dose"), setOf("profile")).map {
+        it.message
+      },
+    )
+    assertEquals(
+      listOf("source 'VisitTasks' cannot back a detail screen"),
+      validator.validateScreen(profile(ScreenSource.VisitTasks, "task"), setOf("profile")).map {
+        it.message
+      },
+    )
   }
 
   @Test
@@ -187,7 +256,9 @@ class ScreenValidationTest {
         listOf(
           ColumnSpec(header = "Patient", field = "patientName"),
           ColumnSpec(header = "Test", field = "test"),
-          recordResultColumn(mapOf("questionnaireId" to "record-lab-result", "basedOn" to "orderRef")),
+          recordResultColumn(
+            mapOf("questionnaireId" to "record-lab-result", "basedOn" to "orderRef")
+          ),
         )
       )
     val issues = validator.validateScreen(screen, screenIds = setOf("lab-queue"))
@@ -206,11 +277,17 @@ class ScreenValidationTest {
   fun table_list_action_column_basedOn_typo_is_flagged() {
     val screen =
       labQueue(
-        listOf(recordResultColumn(mapOf("questionnaireId" to "record-lab-result", "basedOn" to "orderReff")))
+        listOf(
+          recordResultColumn(
+            mapOf("questionnaireId" to "record-lab-result", "basedOn" to "orderReff")
+          )
+        )
       )
     val issues = validator.validateScreen(screen, screenIds = setOf("lab-queue"))
     assertTrue(
-      issues.any { it.path.contains("basedOn") && it.message.contains("unknown field 'orderReff'") },
+      issues.any {
+        it.path.contains("basedOn") && it.message.contains("unknown field 'orderReff'")
+      },
       issues.toString(),
     )
   }
@@ -221,7 +298,11 @@ class ScreenValidationTest {
       labQueue(
         listOf(
           recordResultColumn(
-            mapOf("questionnaireId" to "record-lab-result", "subjectId" to "patientId", "basedOn" to "orderRef")
+            mapOf(
+              "questionnaireId" to "record-lab-result",
+              "subjectId" to "patientId",
+              "basedOn" to "orderRef",
+            )
           )
         )
       )
@@ -231,7 +312,8 @@ class ScreenValidationTest {
       messages.any { it.contains("subjectId is not resolved on a list-row action") },
       messages.toString(),
     )
-    // patientId is itself a projected column, so checkField accepts it; the guard is what catches it.
+    // patientId is itself a projected column, so checkField accepts it; the guard is what catches
+    // it.
     assertTrue(messages.none { it.contains("unknown field 'patientId'") }, messages.toString())
   }
 

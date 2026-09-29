@@ -18,18 +18,39 @@ package org.smartgregister.opensrp.config.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class SyncSpec(val intervalMinutes: Int, val strategy: List<String> = emptyList())
-
-@Serializable data class ProfileSource(val name: String, val role: String)
-
-@Serializable
 data class ApplicationSpec(
   val appId: String,
-  val title: String,
-  val theme: String,
+  val title: String? = null,
   val languages: List<String> = emptyList(),
   val sync: SyncSpec,
-  val navigation: String,
-  val startDestination: Destination,
-  val profileSource: ProfileSource? = null,
+  val orderBus: OrderBusSpec = OrderBusSpec(),
+  val navigation: String? = null,
+  val startDestination: Destination? = null,
+  val login: LoginSpec = LoginSpec(),
+  val roles: List<RoleCoding> = emptyList(),
+  /** Record each form submitted for a person as one Encounter the visit's resources point at. */
+  val visitEncounters: Boolean = true,
 )
+
+/** A `PractitionerRole.code` coding that opens a role's screens. */
+@Serializable data class RoleCoding(val system: String, val code: String)
+
+/**
+ * How a worker gets back into the app. With [enablePin] a worker sets a PIN after signing in, and
+ * reopening the app asks for it instead of the identity provider, so work continues offline.
+ */
+@Serializable data class LoginSpec(val enablePin: Boolean = false, val pinMessage: String? = null)
+
+/**
+ * What an order event carries. `IdOnly` keeps clinical content off the bus and leaves the receiver
+ * to sync, which is required when the broker is shared beyond one facility. `FullResource` lets a
+ * facility-local bus keep working while the server is unreachable, at the cost of putting content
+ * on the wire.
+ */
+@Serializable
+enum class OrderBusPayload {
+  IdOnly,
+  FullResource,
+}
+
+@Serializable data class OrderBusSpec(val payload: OrderBusPayload = OrderBusPayload.IdOnly)

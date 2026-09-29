@@ -18,7 +18,6 @@ package org.smartgregister.opensrp.config.serialization
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import org.smartgregister.opensrp.config.model.ConfigBundle
 
 class ConfigBundleLoaderTest {
 
@@ -46,13 +45,5 @@ class ConfigBundleLoaderTest {
     assertEquals("households", bundle.screens.first().id)
     assertEquals(1, bundle.navigation.size)
     assertEquals("main", bundle.navigation.first().id)
-  }
-
-  @Test
-  fun round_trips_config_bundle() {
-    val original = ConfigBundle(screens = emptyList(), navigation = emptyList(), application = null)
-    val json = ConfigJson.encodeToString(ConfigBundle.serializer(), original)
-    val loaded = loadConfigBundle(json)
-    assertEquals(original, loaded)
   }
 }

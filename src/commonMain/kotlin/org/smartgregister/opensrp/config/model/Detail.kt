@@ -51,16 +51,16 @@ sealed interface MenuEntry {
 @Serializable data class GridField(val label: String, val field: String, val link: Action? = null)
 
 /**
- * One vitals-grid cell: a labelled value bound to [value], optionally flagged abnormal by
- * [abnormalWhen] — a comparison expression `"<op><threshold>"` (`op` one of `>`, `<`, `>=`, `<=`,
- * e.g. `">38"`) matched against the leading numeric portion of the bound value (so `"39.1°C"`
- * against `">38"` is abnormal). Absent or unparsable [abnormalWhen] never flags abnormal.
+ * One vitals-grid cell: a labelled value bound to [value], flagged abnormal when [abnormalWhen] — a
+ * `"<op><threshold>"` comparison (`op` one of `>`, `<`, `>=`, `<=`) — holds for the leading numeric
+ * portion of the bound value. Absent or unparsable [abnormalWhen] never flags abnormal.
  */
 @Serializable
 data class VitalMetric(val label: String, val value: FieldRef, val abnormalWhen: String? = null)
 
 /** One timeline event row: a bound [date] and [text], optionally toned by [tone]. */
-@Serializable data class TimelineItem(val date: FieldRef, val text: FieldRef, val tone: FieldRef? = null)
+@Serializable
+data class TimelineItem(val date: FieldRef, val text: FieldRef, val tone: FieldRef? = null)
 
 /**
  * One order row: a bound [title]/[subtitle] and a toned [status] chip (e.g. "In lab", "Ordered").
@@ -102,12 +102,12 @@ sealed interface Section {
     val status: Status? = null,
   ) : Section
 
+  /** Action buttons row; [overflow] items appear under an inline "More" button beside them. */
   @Serializable
   @SerialName("actionRow")
   data class ActionRowSection(
     override val id: String,
     val actions: List<ActionItem>,
-    /** Items shown under an inline "More" overflow button next to the action buttons. */
     val overflow: List<MenuEntry>? = null,
   ) : Section
 
@@ -144,8 +144,8 @@ sealed interface Section {
   ) : Section
 
   /**
-   * Row of labelled vitals cells, [columns]-wide, each metric
-   * rendered in a critical tone when its bound value matches [VitalMetric.abnormalWhen].
+   * Row of labelled vitals cells, [columns]-wide, each rendered in a critical tone when its bound
+   * value matches [VitalMetric.abnormalWhen].
    */
   @Serializable
   @SerialName("vitalsGrid")
@@ -157,7 +157,8 @@ sealed interface Section {
   ) : Section
 
   /**
-   * Dated event list from a child [state], each row bound to [item], with an optional [title] and a "Shared record"-style [badge] chip.
+   * Dated event list from a child [state], each row bound to [item], with an optional [title] and
+   * [badge] chip.
    */
   @Serializable
   @SerialName("timeline")
@@ -170,10 +171,8 @@ sealed interface Section {
   ) : Section
 
   /**
-   * Place-orders card: [actions] launch new orders (e.g.
-   * `place-lab-order`, `place-medication-order`, `referral`), and an optional "Orders this visit"
-   * list from a child [ordersState] renders each row via [ordersItem]. A `null` [ordersState] shows
-   * only the action buttons.
+   * Place-orders card: [actions] launch new orders, and an optional list from a child [ordersState]
+   * renders each row via [ordersItem]. A `null` [ordersState] shows only the action buttons.
    */
   @Serializable
   @SerialName("ordersCard")
@@ -209,12 +208,9 @@ sealed interface Section {
 @Serializable data class DetailSpec(val sections: List<Section>)
 
 /**
- * The distinct child `state` names read by [sections]: [Section.ListSection.state],
- * [Section.TimelineSection.state], and [Section.OrdersCardSection.ordersState]. Shared by the
- * loader ([org.smartgregister.opensrp.app.data.ScreenDataSource.detail], which rev-includes each
- * state's backing resource type) and the consumer
- * (`org.smartgregister.opensrp.app.feature.detail.DetailScreen`'s `childRows`, which reads rows per
- * state) so the two can never drift on which section types carry a child state.
+ * The distinct child `state` names read by [sections] — [Section.ListSection.state],
+ * [Section.TimelineSection.state], and [Section.OrdersCardSection.ordersState] — shared by the
+ * loader and consumer so the two cannot drift on which section types carry a child state.
  */
 fun childStatesOf(sections: List<Section>): List<String> =
   sections

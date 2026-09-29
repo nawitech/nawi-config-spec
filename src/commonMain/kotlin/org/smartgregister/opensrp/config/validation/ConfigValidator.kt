@@ -15,6 +15,8 @@
  */
 package org.smartgregister.opensrp.config.validation
 
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import org.smartgregister.opensrp.config.model.Action
 import org.smartgregister.opensrp.config.model.ApplicationSpec
 import org.smartgregister.opensrp.config.model.Badge
@@ -25,10 +27,12 @@ import org.smartgregister.opensrp.config.model.Destination
 import org.smartgregister.opensrp.config.model.Leading
 import org.smartgregister.opensrp.config.model.NavItem
 import org.smartgregister.opensrp.config.model.NavigationSpec
+import org.smartgregister.opensrp.config.model.ScopeClass
 import org.smartgregister.opensrp.config.model.ScreenSpec
 import org.smartgregister.opensrp.config.model.SearchSpec
 import org.smartgregister.opensrp.config.model.Section
 import org.smartgregister.opensrp.config.model.Status
+import org.smartgregister.opensrp.config.model.SyncSpec
 
 class ConfigValidator(private val catalog: Catalog) {
 
@@ -38,7 +42,16 @@ class ConfigValidator(private val catalog: Catalog) {
 
     screen.list?.let { list ->
       val state = screen.state
-      if (state == null) {
+      val source = screen.source
+      if (source != null) {
+        checkComponent(list.layout, "$path.list.layout", issues)
+        checkComponent(list.card.component, "$path.list.card", issues)
+        checkCard(list.card, source.fields, screenIds, "$path.list.card", issues)
+        screen.search.text
+          ?.on
+          ?.filterNot { it in source.fields }
+          ?.forEach { issues += ValidationIssue("$path.search.text", "unknown field '$it'") }
+      } else if (state == null) {
         issues += ValidationIssue(path, "list screen has no 'state'")
       } else {
         if (state !in catalog.states) issues += ValidationIssue(path, "unknown state '$state'")
@@ -64,7 +77,12 @@ class ConfigValidator(private val catalog: Catalog) {
 
     screen.detail?.let { detail ->
       val pivot = screen.pivot
-      if (pivot == null) {
+      val source = screen.source
+      if (pivot == null && source != null) {
+        if (source.key == null)
+          issues += ValidationIssue(path, "source '${source.name}' cannot back a detail screen")
+        checkSections(detail.sections, source.fields, screenIds, "$path.detail", issues)
+      } else if (pivot == null) {
         issues += ValidationIssue(path, "detail screen has no 'pivot'")
       } else {
         if (pivot !in catalog.states)
@@ -104,6 +122,31 @@ class ConfigValidator(private val catalog: Catalog) {
     bundle.screens.forEach { issues += validateScreen(it, screenIds) }
     bundle.navigation.forEach { issues += validateNavigation(it, screenIds) }
     bundle.application?.let { issues += validateApplication(it, navIds, screenIds) }
+    issues += validateReports(bundle)
+    return issues
+  }
+
+  /**
+   * A report reading an unknown state or register, or a dashboard naming an unknown report, renders
+   * an empty tile rather than failing, so both are caught here.
+   */
+  fun validateReports(bundle: ConfigBundle): List<ValidationIssue> {
+    val issues = mutableListOf<ValidationIssue>()
+    val registers = bundle.screens.filter { it.state != null }.map { it.id }.toSet()
+    val names =
+      bundle.reports.mapNotNull { report ->
+        val name = report["name"]?.jsonPrimitive?.contentOrNull
+        val source = report["source"]?.jsonPrimitive?.contentOrNull
+        if (source != null && source !in catalog.states && source !in registers)
+          issues += ValidationIssue("reports/$name", "unknown state or register '$source'")
+        name
+      }
+    bundle.screens.forEach { screen ->
+      val dashboard = screen.dashboard ?: return@forEach
+      (dashboard.kpis.map { it.report } + dashboard.tiles.map { it.report })
+        .filter { it !in names }
+        .forEach { issues += ValidationIssue("screens/${screen.id}", "unknown report '$it'") }
+    }
     return issues
   }
 
@@ -129,7 +172,7 @@ class ConfigValidator(private val catalog: Catalog) {
   ): List<ValidationIssue> {
     val issues = mutableListOf<ValidationIssue>()
     val path = "application[${app.appId}]"
-    if (app.navigation !in navIds)
+    if (app.navigation != null && app.navigation !in navIds)
       issues +=
         ValidationIssue(
           path,
@@ -138,6 +181,27 @@ class ConfigValidator(private val catalog: Catalog) {
     val dest = app.startDestination
     if (dest is Destination.Screen && dest.id !in screenIds) {
       issues += ValidationIssue(path, "start destination '${dest.id}' is not a known screen")
+    }
+    issues += validateSyncResources(app.sync, "$path.sync")
+    return issues
+  }
+
+  /**
+   * A scoped sync entry must name the param it is scoped by: with none, the delta query carries no
+   * scope and the gateway silently narrows it to the type's primary param, so records reachable
+   * only by another param (a report with no patient, found by its author) never download.
+   */
+  fun validateSyncResources(sync: SyncSpec, path: String): List<ValidationIssue> {
+    val issues = mutableListOf<ValidationIssue>()
+    val seen = mutableSetOf<String>()
+    sync.resources.forEach { res ->
+      val scoped =
+        res.scopeClass == ScopeClass.Compartment || res.scopeClass == ScopeClass.OwnedReference
+      if (scoped && res.scopeParam.isBlank())
+        issues += ValidationIssue(path, "${res.type} (${res.scopeClass}) names no scopeParam")
+      if (scoped && !seen.add("${res.type}|${res.scopeParam}"))
+        issues +=
+          ValidationIssue(path, "${res.type} is declared twice with scopeParam '${res.scopeParam}'")
     }
     return issues
   }
@@ -187,10 +251,10 @@ class ConfigValidator(private val catalog: Catalog) {
   /**
    * A search filter/sort/text param must resolve either as a DB pushdown search param or (for
    * states that filter in-memory over their projected rows, e.g. the reception triage residual
-   * matcher) as a projected column of [state]. A state absent from both catalogs is already
-   * flagged by the caller as an unknown state, so params are left unchecked rather than piling on
-   * redundant noise. Catching the case where a param is in neither set closes the footgun where a
-   * field gets renamed and the filter silently starts matching nothing instead of failing loudly.
+   * matcher) as a projected column of [state]. A state absent from both catalogs is already flagged
+   * by the caller as an unknown state, so params are left unchecked rather than piling on redundant
+   * noise. Catching the case where a param is in neither set closes the footgun where a field gets
+   * renamed and the filter silently starts matching nothing instead of failing loudly.
    */
   private fun checkParam(
     param: String,
@@ -229,7 +293,11 @@ class ConfigValidator(private val catalog: Catalog) {
     when (status) {
       is Status.Dot -> checkField(status.field, fields, "$path.status", issues)
       is Status.CountBadge -> checkField(status.field, fields, "$path.status", issues)
-      is Status.Label -> checkField(status.field, fields, "$path.status", issues)
+      is Status.Label -> {
+        checkField(status.field, fields, "$path.status", issues)
+        status.toneField?.let { checkField(it, fields, "$path.status.toneField", issues) }
+      }
+      is Status.Tag -> checkField(status.field, fields, "$path.status", issues)
       null -> Unit
     }
   }
@@ -252,10 +320,12 @@ class ConfigValidator(private val catalog: Catalog) {
       is Action.Invoke -> action.arg?.let { checkField(it.field, fields, "$path.arg", issues) }
       is Action.LaunchQuestionnaire -> {
         action.subjectId?.let { checkField(it, fields, "$path.subjectId", issues) }
-        // basedOn names the row/detail field carrying the order reference the fulfilment event links
+        // basedOn names the row/detail field carrying the order reference the fulfilment event
+        // links
         // back to. A typo here does not fail loudly at runtime — the event just persists with no
         // order link and the order never completes — so it must be caught at the config gate.
         action.basedOn?.let { checkField(it, fields, "$path.basedOn", issues) }
+        action.responseId?.let { checkField(it, fields, "$path.responseId", issues) }
       }
       null -> Unit
     }
@@ -281,7 +351,8 @@ class ConfigValidator(private val catalog: Catalog) {
       column.onClick?.let { onClick ->
         checkAction(onClick, fields, screenIds, "$columnPath.onClick", issues)
         // A list-row action inherits its subject from the tapped row; an explicit subjectId is left
-        // unresolved on a list screen and blocks that inheritance, breaking the launch. Recording it
+        // unresolved on a list screen and blocks that inheritance, breaking the launch. Recording
+        // it
         // here turns that silent runtime failure into a boot-time error.
         if (onClick is Action.LaunchQuestionnaire && onClick.subjectId != null) {
           issues +=

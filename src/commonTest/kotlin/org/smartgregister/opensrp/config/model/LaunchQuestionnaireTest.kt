@@ -78,6 +78,16 @@ class LaunchQuestionnaireTest {
   }
 
   @Test
+  fun reopenIsOnlyTrueWhenAsked() {
+    assertEquals(
+      true,
+      Action.LaunchQuestionnaire(params = mapOf("questionnaireId" to "q", "reopen" to "true"))
+        .reopen,
+    )
+    assertEquals(false, Action.LaunchQuestionnaire(params = mapOf("questionnaireId" to "q")).reopen)
+  }
+
+  @Test
   fun decodesFromJson() {
     val raw =
       """{"type":"launchQuestionnaire","params":{"questionnaireId":"enroll-client","mode":"EDIT"}}"""
