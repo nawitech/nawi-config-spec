@@ -46,6 +46,15 @@ sealed interface Status {
 
   /** The [field]'s text as a tag beside the row's title; nothing when the field is empty. */
   @Serializable @SerialName("tag") data class Tag(val field: String) : Status
+
+  /**
+   * A dated item's standing as of the day it is shown: overdue after the [end] date field, due from
+   * the [start] date field, upcoming before it. Worked out when shown, so a stored row never goes
+   * stale.
+   */
+  @Serializable
+  @SerialName("dueLabel")
+  data class DueLabel(val start: String, val end: String? = null) : Status
 }
 
 @Serializable

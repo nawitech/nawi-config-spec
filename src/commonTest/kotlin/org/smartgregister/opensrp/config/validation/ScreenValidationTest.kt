@@ -115,7 +115,7 @@ class ScreenValidationTest {
     fun tasks(title: String) =
       ScreenSpec(
         id = "tasks",
-        source = ScreenSource.VisitTasks,
+        source = ScreenSource.StockBalances,
         list =
           ListSpec(
             layout = "VerticalList",
@@ -123,12 +123,15 @@ class ScreenValidationTest {
               CardSpec(
                 component = "RegisterCard",
                 title = field(title),
-                onClick = navigate("tasks", id = field("personId")),
+                onClick = navigate("tasks", id = field("commodityCode")),
               ),
           ),
       )
 
-    assertEquals(emptyList(), validator.validateScreen(tasks("task"), screenIds = setOf("tasks")))
+    assertEquals(
+      emptyList(),
+      validator.validateScreen(tasks("commodityName"), screenIds = setOf("tasks")),
+    )
     assertEquals(
       listOf("unknown field 'orderedOn'"),
       validator.validateScreen(tasks("orderedOn"), screenIds = setOf("tasks")).map { it.message },
@@ -156,12 +159,6 @@ class ScreenValidationTest {
     assertEquals(
       listOf("unknown field 'dose'"),
       validator.validateScreen(profile(ScreenSource.StockBalances, "dose"), setOf("profile")).map {
-        it.message
-      },
-    )
-    assertEquals(
-      listOf("source 'VisitTasks' cannot back a detail screen"),
-      validator.validateScreen(profile(ScreenSource.VisitTasks, "task"), setOf("profile")).map {
         it.message
       },
     )

@@ -298,6 +298,10 @@ class ConfigValidator(private val catalog: Catalog) {
         status.toneField?.let { checkField(it, fields, "$path.status.toneField", issues) }
       }
       is Status.Tag -> checkField(status.field, fields, "$path.status", issues)
+      is Status.DueLabel -> {
+        checkField(status.start, fields, "$path.status.start", issues)
+        status.end?.let { checkField(it, fields, "$path.status.end", issues) }
+      }
       null -> Unit
     }
   }

@@ -90,9 +90,6 @@ data class ListSpec(
  */
 @Serializable
 enum class ScreenSource(val fields: Set<String>, val key: String? = null) {
-  /** Every active client's due and overdue work, computed from their plans and open orders. */
-  VisitTasks(setOf("personId", "clientName", "task", "status", "severity", "dueDate")),
-
   /**
    * Each commodity's balance and restock history, derived from the stock counts and adjustments.
    */
@@ -109,7 +106,7 @@ enum class ScreenSource(val fields: Set<String>, val key: String? = null) {
       "consumedSinceRestock",
     ),
     key = "commodityCode",
-  ),
+  )
 }
 
 /**
