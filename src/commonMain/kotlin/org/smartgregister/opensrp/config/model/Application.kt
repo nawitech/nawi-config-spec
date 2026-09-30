@@ -30,6 +30,11 @@ data class ApplicationSpec(
   val roles: List<RoleCoding> = emptyList(),
   /** Record each form submitted for a person as one Encounter the visit's resources point at. */
   val visitEncounters: Boolean = true,
+  /**
+   * Store each client's due work as Tasks when its plan is applied. Turned on where clients are
+   * already held, their Tasks are filled too, a chunk at a time; Task in [sync] uploads them.
+   */
+  val dueTasks: Boolean = false,
 )
 
 /** A `PractitionerRole.code` coding that opens a role's screens. */
