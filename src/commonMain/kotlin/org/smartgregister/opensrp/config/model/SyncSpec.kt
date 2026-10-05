@@ -26,7 +26,8 @@ import kotlinx.serialization.Serializable
  * allowed sync modes, chosen per cycle from watermark state. [exportWhenStalerThanMinutes] switches
  * a watermark older than it to a bulk incremental `$export?_since` instead of a `_lastUpdated`
  * crawl; null exports only when no watermark exists. [resources] is the ordered allow-list of types
- * to sync (empty syncs nothing); [strategy] is its legacy predecessor.
+ * to sync (empty syncs nothing); [strategy] is its legacy predecessor. [liveIntervalMinutes] is the
+ * cadence of a browser tab while it is open and visible.
  */
 @Serializable
 data class SyncSpec(
@@ -40,6 +41,7 @@ data class SyncSpec(
   val download: DownloadSpec = DownloadSpec(),
   val deletes: DeleteSpec = DeleteSpec(),
   val conflicts: ConflictSpec = ConflictSpec(),
+  val liveIntervalMinutes: Int = 2,
 )
 
 /**
