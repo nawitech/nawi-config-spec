@@ -33,17 +33,24 @@ private val TRANSLATABLE =
 
 /**
  * The bundle with every label and title in [language], where its translations say how. Text with no
- * translation stays as written, so a partly translated deployment still shows every screen.
+ * translation stays as written, so a partly translated deployment still shows every screen. Only
+ * [language]'s translations are kept; the bundle is loaded again when the language changes.
  */
 fun loadConfigBundle(json: String, language: String?): ConfigBundle {
   val bundle = ConfigJson.parseToJsonElement(json).jsonObject
+  val kept = JsonObject(bundle["translations"]?.jsonObject.orEmpty().filterKeys { it == language })
   val words =
-    language?.let { bundle["translations"]?.jsonObject?.get(it)?.jsonObject }
-      ?: return ConfigJson.decodeFromJsonElement(ConfigBundle.serializer(), bundle)
+    language?.let(kept::get)?.jsonObject
+      ?: return ConfigJson.decodeFromJsonElement(
+        ConfigBundle.serializer(),
+        JsonObject(bundle - "translations"),
+      )
   fun translate(element: JsonElement, key: String?): JsonElement =
     when (element) {
       is JsonObject ->
-        JsonObject(element.mapValues { (k, v) -> if (k == "translations") v else translate(v, k) })
+        JsonObject(
+          element.mapValues { (k, v) -> if (k == "translations") kept else translate(v, k) }
+        )
       is JsonArray -> JsonArray(element.map { translate(it, key) })
       is JsonPrimitive ->
         if (element.isString && key in TRANSLATABLE) {

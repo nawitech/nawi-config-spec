@@ -19,7 +19,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class SortOption(val label: String, val param: String)
 
-@Serializable data class EmptyState(val title: String)
+@Serializable
+data class EmptyState(
+  val title: String,
+  val message: String? = null,
+  val action: PrimaryAction? = null,
+)
 
 /**
  * A list/table row template with bound [leading]/[title]/[subtitle]/[status] and an [onClick].

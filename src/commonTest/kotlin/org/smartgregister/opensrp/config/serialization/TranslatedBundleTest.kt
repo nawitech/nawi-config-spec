@@ -44,6 +44,15 @@ class TranslatedBundleTest {
   }
 
   @Test
+  fun shouldKeepOnlyTheLanguageItLoadedIn() {
+    val multilingual =
+      bundle.replace(""""translations":{""", """"translations":{"sw":{"Tasks":"Kazi"},""")
+
+    assertEquals(setOf("fr"), loadConfigBundle(multilingual, "fr").translations.keys)
+    assertEquals(emptySet(), loadConfigBundle(multilingual, "en").translations.keys)
+  }
+
+  @Test
   fun shouldKeepTheBundleAsWrittenWithoutALanguage() {
     assertEquals("Tasks", loadConfigBundle(bundle, null).screens.first().title)
     assertEquals("Tasks", loadConfigBundle(bundle, "sw").screens.first().title)
