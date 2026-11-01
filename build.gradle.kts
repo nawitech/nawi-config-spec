@@ -21,11 +21,16 @@ plugins {
   alias(libs.plugins.androidKotlinMultiplatformLibrary)
   alias(libs.plugins.kotlinSerialization)
   id("spotless-conventions")
+  `maven-publish`
 }
+
+group = "ke.nawi"
+
+version = providers.gradleProperty("version").getOrElse("1.0.0-SNAPSHOT")
 
 kotlin {
   androidLibrary {
-    namespace = "org.smartgregister.opensrp.config"
+    namespace = "ke.nawi.care.spec"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     minSdk = libs.versions.android.minSdk.get().toInt()
     compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }
@@ -40,7 +45,20 @@ kotlin {
   @OptIn(ExperimentalWasmDsl::class) wasmJs { browser() }
 
   sourceSets {
-    commonMain.dependencies { implementation(libs.kotlinx.serialization.json) }
+    commonMain.dependencies { api(libs.kotlinx.serialization.json) }
     commonTest.dependencies { implementation(libs.kotlin.test) }
+  }
+}
+
+publishing {
+  repositories {
+    maven {
+      name = "GitHubPackages"
+      url = uri("https://maven.pkg.github.com/nawitech/nawi-care-spec")
+      credentials {
+        username = System.getenv("GPR_USER")
+        password = System.getenv("GPR_KEY")
+      }
+    }
   }
 }
