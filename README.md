@@ -8,7 +8,7 @@ with `ConfigValidator`. Kotlin Multiplatform: Android, iOS, JVM, JS and Wasm.
 ## Use
 
 ```kotlin
-commonMain.dependencies { implementation("ke.nawi:nawi-care-spec:1.0.0") }
+commonMain.dependencies { implementation("ke.nawi:nawi-care-spec:1.1.0") }
 ```
 
 The package is published to GitHub Packages, which needs a token with `read:packages` even for
@@ -29,6 +29,6 @@ maven {
 | Command | Does |
 |---|---|
 | `./gradlew spotlessCheck jvmTest` | Format check and tests |
-| `./gradlew publishToMavenLocal -Pversion=1.0.0` | Local build for a consumer checkout |
+| `./gradlew publishToMavenLocal -Pversion=1.1.0` | Local build for a consumer checkout |
 
 A `v*` tag publishes that version from CI.
