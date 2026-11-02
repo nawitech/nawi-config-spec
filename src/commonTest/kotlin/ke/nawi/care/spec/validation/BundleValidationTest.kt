@@ -24,11 +24,14 @@ import ke.nawi.care.spec.dsl.screen
 import ke.nawi.care.spec.dsl.screenSpec
 import ke.nawi.care.spec.model.ConfigBundle
 import ke.nawi.care.spec.model.DashboardSpec
+import ke.nawi.care.spec.model.HttpCreate
 import ke.nawi.care.spec.model.KpiTile
 import ke.nawi.care.spec.model.ScopeClass
 import ke.nawi.care.spec.model.ScreenSpec
 import ke.nawi.care.spec.model.SyncResource
 import ke.nawi.care.spec.model.SyncSpec
+import ke.nawi.care.spec.model.UploadMode
+import ke.nawi.care.spec.model.UploadSpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -190,6 +193,24 @@ class BundleValidationTest {
         "QuestionnaireResponse is declared twice with scopeParam 'author'",
       ),
       validator.validateSyncResources(sync, "sync").map { it.message },
+    )
+  }
+
+  @Test
+  fun individualUploadCannotCreateWithPut() {
+    fun issues(upload: UploadSpec) =
+      validator.validateSyncResources(SyncSpec(intervalMinutes = 30, upload = upload), "sync").map {
+        it.message
+      }
+
+    assertEquals(emptyList(), issues(UploadSpec()))
+    assertEquals(
+      emptyList(),
+      issues(UploadSpec(mode = UploadMode.Individual, createMethod = HttpCreate.POST)),
+    )
+    assertEquals(
+      listOf("Individual upload cannot create with PUT; use POST"),
+      issues(UploadSpec(mode = UploadMode.Individual)),
     )
   }
 }

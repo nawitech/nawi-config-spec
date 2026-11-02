@@ -141,22 +141,34 @@ enum class SyncDirection {
 }
 
 /**
- * Identifier system a locally created resource carries its own local id under, unless overridden.
+ * System of the tag a locally created resource carries its own local id under, unless overridden.
  */
 const val DEFAULT_CLIENT_ID_SYSTEM = "urn:opensrp:client-id"
 
 /**
+ * @param mode [UploadMode.Bundle] sends transaction bundles (opensrp/HAPI); [UploadMode.Individual]
+ *   sends one request per change (Medplum): a conditional POST create on [clientIdSystem], matched
+ *   through a `meta.tag` the store stamps with the local id, and a PATCH update with `If-Match`.
+ * @param bundleSize resources per transaction; applies to [UploadMode.Bundle] only.
  * @param createMethod PUT addresses the resource's own id and so cannot duplicate on a replayed
- *   upload; POST needs [clientIdSystem] to give the server something to match a replay against.
- * @param clientIdSystem identifier system the app stamps each locally created resource with its own
- *   id under, and sends POST creates conditionally on.
+ *   upload; POST needs [clientIdSystem] to match a replay against. Applies to [UploadMode.Bundle]
+ *   only; an [UploadMode.Individual] spec must use POST.
+ * @param clientIdSystem system of the tag carrying a locally created resource's id, which POST
+ *   creates are sent conditionally on.
  */
 @Serializable
 data class UploadSpec(
+  val mode: UploadMode = UploadMode.Bundle,
   val bundleSize: Int = 500,
   val createMethod: HttpCreate = HttpCreate.PUT,
   val clientIdSystem: String = DEFAULT_CLIENT_ID_SYSTEM,
 )
+
+@Serializable
+enum class UploadMode {
+  Bundle,
+  Individual,
+}
 
 @Serializable
 enum class HttpCreate {

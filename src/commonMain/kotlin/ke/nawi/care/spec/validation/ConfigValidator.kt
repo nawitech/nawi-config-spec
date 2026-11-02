@@ -22,6 +22,7 @@ import ke.nawi.care.spec.model.CardSpec
 import ke.nawi.care.spec.model.ColumnKind
 import ke.nawi.care.spec.model.ConfigBundle
 import ke.nawi.care.spec.model.Destination
+import ke.nawi.care.spec.model.HttpCreate
 import ke.nawi.care.spec.model.Leading
 import ke.nawi.care.spec.model.NavItem
 import ke.nawi.care.spec.model.NavigationSpec
@@ -31,6 +32,7 @@ import ke.nawi.care.spec.model.SearchSpec
 import ke.nawi.care.spec.model.Section
 import ke.nawi.care.spec.model.Status
 import ke.nawi.care.spec.model.SyncSpec
+import ke.nawi.care.spec.model.UploadMode
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -190,10 +192,13 @@ class ConfigValidator(private val catalog: Catalog) {
    * A scoped sync entry must name the param it is scoped by: with none, the delta query carries no
    * scope and the gateway silently narrows it to the type's primary param, so records reachable
    * only by another param (a report with no patient, found by its author) never download.
+   * Individual uploads create by conditional POST, so a PUT create is refused.
    */
   fun validateSyncResources(sync: SyncSpec, path: String): List<ValidationIssue> {
     val issues = mutableListOf<ValidationIssue>()
     val seen = mutableSetOf<String>()
+    if (sync.upload.mode == UploadMode.Individual && sync.upload.createMethod == HttpCreate.PUT)
+      issues += ValidationIssue(path, "Individual upload cannot create with PUT; use POST")
     sync.resources.forEach { res ->
       val scoped =
         res.scopeClass == ScopeClass.Compartment || res.scopeClass == ScopeClass.OwnedReference
