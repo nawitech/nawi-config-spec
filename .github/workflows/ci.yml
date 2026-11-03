@@ -1,16 +1,28 @@
+# Pull requests run CI only when labelled `ci` or `full-ci`. Merges are
+# gated on local runs; tags and manual runs check fully.
+
 name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   check:
+    if: >-
+      github.event_name != 'pull_request' || (!github.event.pull_request.draft &&
+      (contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'full-ci')) &&
+      (github.event.action != 'labeled' || github.event.label.name == 'ci' || github.event.label.name == 'full-ci'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
