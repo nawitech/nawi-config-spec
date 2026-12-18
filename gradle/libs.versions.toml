@@ -4,6 +4,7 @@ android-compileSdk = "37"
 android-minSdk = "26"
 kotlin = "2.3.21"
 kotlinxSerializationJson = "1.11.0"
+mavenPublish = "0.36.0"
 ktfmt = "0.54"
 spotless = "8.6.0"
 
@@ -16,3 +17,4 @@ spotless = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.re
 androidKotlinMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+mavenPublish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }

@@ -21,16 +21,13 @@ plugins {
   alias(libs.plugins.androidKotlinMultiplatformLibrary)
   alias(libs.plugins.kotlinSerialization)
   id("spotless-conventions")
-  `maven-publish`
+  alias(libs.plugins.mavenPublish)
+  signing
 }
-
-group = "ke.nawi"
-
-version = providers.gradleProperty("version").getOrElse("1.0.0-SNAPSHOT")
 
 kotlin {
   androidLibrary {
-    namespace = "ke.nawi.care.spec"
+    namespace = "ke.nawi.config.spec"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     minSdk = libs.versions.android.minSdk.get().toInt()
     compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }
@@ -50,15 +47,43 @@ kotlin {
   }
 }
 
-publishing {
-  repositories {
-    maven {
-      name = "GitHubPackages"
-      url = uri("https://maven.pkg.github.com/nawitech/nawi-care-spec")
-      credentials {
-        username = System.getenv("GPR_USER")
-        password = System.getenv("GPR_KEY")
+signing { isRequired = true }
+
+gradle.taskGraph.whenReady {
+  if (allTasks.any { it.name.contains("MavenLocal", ignoreCase = true) }) {
+    tasks.withType<Sign>().configureEach { isEnabled = false }
+  }
+}
+
+mavenPublishing {
+  publishToMavenCentral()
+
+  signAllPublications()
+
+  pom {
+    name = "nawi-config-spec"
+    description =
+      "Declarative app configuration model: settings, navigation, screens and sync, for Kotlin Multiplatform."
+    inceptionYear = "2026"
+    url = "https://github.com/nawitech/nawi-config-spec"
+    licenses {
+      license {
+        name.set("The Apache License, Version 2.0")
+        url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+        distribution = "https://www.apache.org/licenses/LICENSE-2.0.txt"
       }
+    }
+    developers {
+      developer {
+        id.set("nawitech")
+        name.set("Nawi")
+        url.set("https://nawi.ke")
+      }
+    }
+    scm {
+      url.set("https://github.com/nawitech/nawi-config-spec")
+      connection.set("scm:git:git://github.com/nawitech/nawi-config-spec.git")
+      developerConnection.set("scm:git:ssh://git@github.com/nawitech/nawi-config-spec.git")
     }
   }
 }

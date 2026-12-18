@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-rootProject.name = "nawi-care-spec"
+rootProject.name = "nawi-config-spec"
 
 pluginManagement {
   includeBuild("build-logic")
